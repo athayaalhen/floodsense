@@ -1,0 +1,23 @@
+{
+  "dibuat_utc": "2026-12-24T17:46:15+00:00",
+  "baris_cuaca_per_jam_dibaca": 1157184,
+  "baris_cuaca_setelah_cleaning": 1157184,
+  "baris_fitur_harian": 48216,
+  "baris_siap_model": 48204,
+  "lokasi_layak_model": [
+    "bangil",
+    "blitar",
+    "bojonegoro",
+    "driyorejo",
+    "genteng",
+    "jember",
+    "kediri",
+    "laren",
+    "madiun",
+    "malang",
+    "mojokerto",
+    "tulungagung"
+  ],
+  "lokasi_tidak_layak": [],
+  "durasi_detik": 70.4
+}

@@ -1,0 +1,66 @@
+# Konfigurasi utama FloodSense. Semua parameter diatur di sini, bukan di kode.
+project: FloodSense
+timezone: UTC
+
+data:
+  raw_weather_parquet: data/backup/raw_weather.parquet
+  raw_discharge_parquet: data/backup/raw_discharge.parquet
+  features_parquet: data/processed/features
+  start_date: "2015-01-01"
+  end_date: "2025-12-31"
+
+mongo:
+  database: floodsense_v2
+  uri_env: MONGO_URI              # nilai ada di .env, bukan di kode
+  import_batch_size: 10000
+
+quality:
+  # rentang fisik; nilai di luar rentang diubah menjadi NaN (bukan dihapus barisnya)
+  ranges:
+    precipitation: [0, 300]       # mm/jam
+    temperature_2m: [-10, 50]     # derajat C
+    relative_humidity_2m: [0, 100]
+    wind_speed_10m: [0, 200]      # km/jam
+    pressure_msl: [800, 1100]     # hPa
+  min_hours_per_day: 20           # jam valid minimal agar agregat harian dihitung
+  discharge_ffill_days: 2         # isi maju debit maksimal N hari (diberi penanda), tidak pernah diisi 0
+  location_eligibility:           # lokasi layak untuk model jika debitnya informatif
+    min_unique_discharge: 100
+    max_zero_fraction: 0.05
+
+spark:
+  master: local[2]                # override: env SPARK_MASTER
+  driver_memory: 2g               # override: env SPARK_DRIVER_MEMORY
+  shuffle_partitions: 8
+
+model:
+  train_end: "2022-12-31"         # target_date <= ini = data latih
+  validation_start: "2022-01-01"  # tuning: latih < ini, validasi dari ini sampai train_end
+  num_trees: 100
+  max_depth_grid: [10, 12]        # tuning ringan: dua kombinasi
+  seed: 42
+  models_dir: models
+  reports_dir: data/reports
+
+# Ingestion berkala Open-Meteo (tanpa API key untuk penggunaan non-komersial).
+api_ingestion:
+  weather_url: https://api.open-meteo.com/v1/forecast
+  flood_url: https://flood-api.open-meteo.com/v1/flood
+  past_days: 21
+  forecast_days: 7
+  timeout_seconds: 30
+  retries: 3
+  retry_backoff_seconds: 2
+  request_interval_seconds: 1
+  weather_variables:
+    - precipitation
+    - temperature_2m
+    - relative_humidity_2m
+    - wind_speed_10m
+    - pressure_msl
+  weather_field_map:
+    precipitation: precipitation
+    temperature_2m: temperature_2m
+    relative_humidity_2m: relative_humidity_2m
+    wind_speed_10m: wind_speed_10m
+    pressure_msl: pressure_msl

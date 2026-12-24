@@ -1,0 +1,26 @@
+FLOODSENSE - PATCH AIRFLOW
+
+Isi:
+- Dockerfile.airflow
+- docker-compose.airflow.yml (Compose override; tidak mengganti compose utama)
+- dags/floodsense_hourly_pipeline.py
+
+Cara memasang:
+1. Ekstrak isi ZIP ke folder utama proyek FloodSense (sejajar dengan docker-compose.yml).
+2. Pastikan folder `dags/` ada dan file DAG berada di `dags/floodsense_hourly_pipeline.py`.
+3. Tidak perlu menambahkan Airflow ke requirements.txt. Dependency Airflow dipasang terpisah di Dockerfile.airflow.
+4. Build dan jalankan Airflow:
+   docker compose -f docker-compose.yml -f docker-compose.airflow.yml --profile airflow up -d --build airflow
+5. Lihat log awal:
+   docker compose -f docker-compose.yml -f docker-compose.airflow.yml --profile airflow logs -f airflow
+6. Buka http://localhost:8080. `airflow standalone` menampilkan kredensial admin awal di log.
+7. Cari DAG `floodsense_hourly_pipeline`, aktifkan jika belum aktif, lalu trigger manual untuk pengujian pertama.
+
+Catatan penting:
+- DAG menjalankan tiga proses secara berurutan: ingest API -> etl_recent -> predict.
+- Airflow memakai SequentialExecutor dan max_active_runs=1 agar tidak ada dua DAG run bersamaan.
+- Spark di container Airflow dibatasi local[2] dan SPARK_DRIVER_MEMORY=1g.
+- MongoDB tetap memakai service yang sudah ada.
+- Service Airflow menggunakan profile `airflow`, sehingga tidak ikut menyala pada `docker compose up` biasa.
+- Jangan jalankan pipeline manual bersamaan dengan DAG saat pengujian di laptop RAM 8 GB.
+- Perintah ini belum diuji pada mesin pengguna; lakukan build dan validasi bertahap.

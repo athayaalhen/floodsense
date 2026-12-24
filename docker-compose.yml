@@ -1,0 +1,57 @@
+name: floodsense_v2
+# MongoDB, wadah alat (pipeline), dan dashboard. Airflow ada di docker-compose.airflow.yml.
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: floodsense_v2_mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Wadah alat (tidak menyala otomatis). Dijalankan sesaat: docker compose run --rm pipeline <perintah>
+  pipeline:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.spark
+    profiles: ["tools"]
+    env_file: .env
+    environment:
+      SPARK_MASTER: local[2]
+      SPARK_DRIVER_MEMORY: 2g
+    volumes:
+      - .:/app
+    working_dir: /app
+    mem_limit: 3g
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dashboard
+    container_name: floodsense_v2_dashboard
+    profiles: ["dashboard"]
+    env_file: .env
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - .:/app:ro
+    mem_limit: 768m
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+volumes:
+  mongo_data:

@@ -1,0 +1,68 @@
+{
+  "per_location": {
+    "bojonegoro": {
+      "waspada": 971.75,
+      "siaga": 1305.17,
+      "n_hari": 2916
+    },
+    "jember": {
+      "waspada": 43.36,
+      "siaga": 57.34,
+      "n_hari": 2916
+    },
+    "tulungagung": {
+      "waspada": 1.8,
+      "siaga": 3.1510000000000082,
+      "n_hari": 2904
+    },
+    "driyorejo": {
+      "waspada": 29.9,
+      "siaga": 42.75,
+      "n_hari": 2916
+    },
+    "laren": {
+      "waspada": 1050.96,
+      "siaga": 1409.5900000000001,
+      "n_hari": 2857
+    },
+    "madiun": {
+      "waspada": 2.81,
+      "siaga": 3.84,
+      "n_hari": 2916
+    },
+    "bangil": {
+      "waspada": 30.99,
+      "siaga": 47.98,
+      "n_hari": 2916
+    },
+    "blitar": {
+      "waspada": 2.44,
+      "siaga": 3.73,
+      "n_hari": 2871
+    },
+    "malang": {
+      "waspada": 55.23,
+      "siaga": 77.07,
+      "n_hari": 2916
+    },
+    "mojokerto": {
+      "waspada": 826.94,
+      "siaga": 1105.62,
+      "n_hari": 2916
+    },
+    "genteng": {
+      "waspada": 2.4,
+      "siaga": 3.9000000000000004,
+      "n_hari": 2916
+    },
+    "kediri": {
+      "waspada": 525.02,
+      "siaga": 695.63,
+      "n_hari": 2916
+    }
+  },
+  "percentiles": {
+    "waspada": 75,
+    "siaga": 90
+  }
+}

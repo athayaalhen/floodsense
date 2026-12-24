@@ -1,0 +1,1604 @@
+{
+  "trained_at": "2026-12-22T05:06:47.774017+00:00",
+  "features": [
+    "q",
+    "q_lag1",
+    "q_lag2",
+    "q_lag3",
+    "q_delta",
+    "q_ratio",
+    "rain_1d",
+    "rain_3d",
+    "rain_7d",
+    "temp_mean",
+    "temp_max",
+    "rh_mean",
+    "rh_max",
+    "wind_mean",
+    "pressure_mean",
+    "month",
+    "rainy_season"
+  ],
+  "locations_used": [
+    "bangil",
+    "blitar",
+    "bojonegoro",
+    "driyorejo",
+    "genteng",
+    "jember",
+    "kediri",
+    "laren",
+    "madiun",
+    "malang",
+    "mojokerto",
+    "tulungagung"
+  ],
+  "split": {
+    "validation_start": "2022-01-01",
+    "train_end": "2022-12-31"
+  },
+  "train_rows": 34864,
+  "validation_rows": 4380,
+  "test_rows": 13149,
+  "models": {
+    "majority": {
+      "accuracy": 0.8025705376834741,
+      "f1_macro": 0.2968244592580092,
+      "f1_weighted": 0.7146676975929207,
+      "precision_macro": 0.26752351256115803,
+      "recall_macro": 0.3333333333333333,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.8025705376834741,
+          "recall": 1.0,
+          "f1": 0.8904733777740276,
+          "support": 10553
+        },
+        "WASPADA": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1526
+        },
+        "SIAGA": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1070
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            10553,
+            0,
+            0
+          ],
+          [
+            1526,
+            0,
+            0
+          ],
+          [
+            1070,
+            0,
+            0
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.03658072857251502,
+        "hari_kenaikan": 481,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "alarm_total": 0,
+        "alarm_benar": 0
+      }
+    },
+    "persistence": {
+      "accuracy": 0.9254696174614039,
+      "f1_macro": 0.8204850869014311,
+      "f1_weighted": 0.9255022976762084,
+      "precision_macro": 0.820306821413015,
+      "recall_macro": 0.8206638065649586,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.9727014218009479,
+          "recall": 0.9724249028712214,
+          "f1": 0.9725631426811353,
+          "support": 10553
+        },
+        "WASPADA": {
+          "precision": 0.6854153041203401,
+          "recall": 0.6867627785058977,
+          "f1": 0.686088379705401,
+          "support": 1526
+        },
+        "SIAGA": {
+          "precision": 0.802803738317757,
+          "recall": 0.802803738317757,
+          "f1": 0.802803738317757,
+          "support": 1070
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            10262,
+            288,
+            3
+          ],
+          [
+            270,
+            1048,
+            208
+          ],
+          [
+            18,
+            193,
+            859
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.03658072857251502,
+        "hari_kenaikan": 481,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "alarm_total": 0,
+        "alarm_benar": 0
+      }
+    },
+    "logistic_regression": {
+      "accuracy": 0.7545060460871549,
+      "f1_macro": 0.5944443700404226,
+      "f1_weighted": 0.7893154767986044,
+      "precision_macro": 0.567842595928004,
+      "recall_macro": 0.6707537094278097,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.977020879505424,
+          "recall": 0.7937079503458732,
+          "f1": 0.8758757712015058,
+          "support": 10553
+        },
+        "WASPADA": {
+          "precision": 0.2740237691001698,
+          "recall": 0.5288335517693316,
+          "f1": 0.36099306642809215,
+          "support": 1526
+        },
+        "SIAGA": {
+          "precision": 0.45248313917841815,
+          "recall": 0.6897196261682244,
+          "f1": 0.5464642724916698,
+          "support": 1070
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            8376,
+            1828,
+            349
+          ],
+          [
+            175,
+            807,
+            544
+          ],
+          [
+            22,
+            310,
+            738
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.03658072857251502,
+        "hari_kenaikan": 481,
+        "precision": 0.134987230937614,
+        "recall": 0.7692307692307693,
+        "f1": 0.22967101179391683,
+        "alarm_total": 2741,
+        "alarm_benar": 370
+      }
+    },
+    "decision_tree": {
+      "accuracy": 0.7980835044490076,
+      "f1_macro": 0.6623709241328544,
+      "f1_weighted": 0.8238505514164787,
+      "precision_macro": 0.6518460749284983,
+      "recall_macro": 0.7218628303860118,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.9757352118975735,
+          "recall": 0.8268738747275656,
+          "f1": 0.8951579811243332,
+          "support": 10553
+        },
+        "WASPADA": {
+          "precision": 0.35358942065491183,
+          "recall": 0.7359108781127129,
+          "f1": 0.4776690769885155,
+          "support": 1526
+        },
+        "SIAGA": {
+          "precision": 0.6262135922330098,
+          "recall": 0.602803738317757,
+          "f1": 0.6142857142857143,
+          "support": 1070
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            8726,
+            1668,
+            159
+          ],
+          [
+            177,
+            1123,
+            226
+          ],
+          [
+            40,
+            385,
+            645
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.03658072857251502,
+        "hari_kenaikan": 481,
+        "precision": 0.12829614604462475,
+        "recall": 0.525987525987526,
+        "f1": 0.20627802690582955,
+        "alarm_total": 1972,
+        "alarm_benar": 253
+      }
+    },
+    "random_forest": {
+      "accuracy": 0.864476386036961,
+      "f1_macro": 0.7399223975293895,
+      "f1_weighted": 0.8766414327568813,
+      "precision_macro": 0.7201331731922337,
+      "recall_macro": 0.780978044049767,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.9797562487089444,
+          "recall": 0.898891310527812,
+          "f1": 0.937583395107487,
+          "support": 10553
+        },
+        "WASPADA": {
+          "precision": 0.46716541978387366,
+          "recall": 0.7365661861074705,
+          "f1": 0.5717192268565615,
+          "support": 1526
+        },
+        "SIAGA": {
+          "precision": 0.7134778510838832,
+          "recall": 0.7074766355140187,
+          "f1": 0.7104645706241202,
+          "support": 1070
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            9486,
+            992,
+            75
+          ],
+          [
+            173,
+            1124,
+            229
+          ],
+          [
+            23,
+            290,
+            757
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.03658072857251502,
+        "hari_kenaikan": 481,
+        "precision": 0.2017900732302685,
+        "recall": 0.5155925155925156,
+        "f1": 0.29005847953216374,
+        "alarm_total": 1229,
+        "alarm_benar": 248
+      }
+    },
+    "xgboost": {
+      "accuracy": 0.8705604988972545,
+      "f1_macro": 0.7587810872882835,
+      "f1_weighted": 0.8828990148182012,
+      "precision_macro": 0.7259111316004955,
+      "recall_macro": 0.8154281451323832,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.9878572176279703,
+          "recall": 0.894248081114375,
+          "f1": 0.9387247587784742,
+          "support": 10553
+        },
+        "WASPADA": {
+          "precision": 0.48728636932055025,
+          "recall": 0.7660550458715596,
+          "f1": 0.5956687898089172,
+          "support": 1526
+        },
+        "SIAGA": {
+          "precision": 0.7025898078529658,
+          "recall": 0.7859813084112149,
+          "f1": 0.7419497132774591,
+          "support": 1070
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            9437,
+            1015,
+            101
+          ],
+          [
+            102,
+            1169,
+            255
+          ],
+          [
+            14,
+            215,
+            841
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.03658072857251502,
+        "hari_kenaikan": 481,
+        "precision": 0.21434200157604413,
+        "recall": 0.5654885654885655,
+        "f1": 0.3108571428571429,
+        "alarm_total": 1269,
+        "alarm_benar": 272
+      }
+    },
+    "lightgbm": {
+      "accuracy": 0.8786979998478972,
+      "f1_macro": 0.7643855014508635,
+      "f1_weighted": 0.8892983078829787,
+      "precision_macro": 0.733780603907416,
+      "recall_macro": 0.8137649821843826,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.9873078113713755,
+          "recall": 0.9066616128115228,
+          "f1": 0.9452677336494764,
+          "support": 10553
+        },
+        "WASPADA": {
+          "precision": 0.5046032441911442,
+          "recall": 0.754259501965924,
+          "f1": 0.604675597583399,
+          "support": 1526
+        },
+        "SIAGA": {
+          "precision": 0.7094307561597282,
+          "recall": 0.780373831775701,
+          "f1": 0.7432131731197152,
+          "support": 1070
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            9568,
+            905,
+            80
+          ],
+          [
+            113,
+            1151,
+            262
+          ],
+          [
+            10,
+            225,
+            835
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.03658072857251502,
+        "hari_kenaikan": 481,
+        "precision": 0.23654015887025595,
+        "recall": 0.5571725571725572,
+        "f1": 0.33209417596034696,
+        "alarm_total": 1133,
+        "alarm_benar": 268
+      }
+    }
+  },
+  "tuning": {
+    "logistic_regression": [
+      {
+        "param": 0.1,
+        "f1_macro": 0.5945269346348155,
+        "report": {
+          "accuracy": 0.7118721461187215,
+          "f1_macro": 0.5945269346348155,
+          "f1_weighted": 0.7456787241397481,
+          "precision_macro": 0.5741652018824085,
+          "recall_macro": 0.6731910552483034,
+          "per_class": {
+            "AMAN": {
+              "precision": 0.9688747007182761,
+              "recall": 0.7317661241711875,
+              "f1": 0.8337912087912087,
+              "support": 3318
+            },
+            "WASPADA": {
+              "precision": 0.35899280575539566,
+              "recall": 0.6574440052700923,
+              "f1": 0.4644020474639367,
+              "support": 759
+            },
+            "SIAGA": {
+              "precision": 0.39462809917355374,
+              "recall": 0.6303630363036303,
+              "f1": 0.4853875476493011,
+              "support": 303
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "AMAN",
+              "WASPADA",
+              "SIAGA"
+            ],
+            "matrix": [
+              [
+                2428,
+                786,
+                104
+              ],
+              [
+                71,
+                499,
+                189
+              ],
+              [
+                7,
+                105,
+                191
+              ]
+            ]
+          },
+          "escalation": {
+            "prevalensi_kenaikan": 0.045662100456621,
+            "hari_kenaikan": 200,
+            "precision": 0.12906220984215414,
+            "recall": 0.695,
+            "f1": 0.2176977290524667,
+            "alarm_total": 1077,
+            "alarm_benar": 139
+          }
+        }
+      },
+      {
+        "param": 1.0,
+        "f1_macro": 0.5959865607488511,
+        "report": {
+          "accuracy": 0.7121004566210045,
+          "f1_macro": 0.5959865607488511,
+          "f1_weighted": 0.7458094729837134,
+          "precision_macro": 0.5755291689072778,
+          "recall_macro": 0.674968589712183,
+          "per_class": {
+            "AMAN": {
+              "precision": 0.9688498402555911,
+              "recall": 0.731163351416516,
+              "f1": 0.833390587427001,
+              "support": 3318
+            },
+            "WASPADA": {
+              "precision": 0.3593974175035868,
+              "recall": 0.6600790513833992,
+              "f1": 0.4653971202972596,
+              "support": 759
+            },
+            "SIAGA": {
+              "precision": 0.3983402489626556,
+              "recall": 0.6336633663366337,
+              "f1": 0.4891719745222929,
+              "support": 303
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "AMAN",
+              "WASPADA",
+              "SIAGA"
+            ],
+            "matrix": [
+              [
+                2426,
+                789,
+                103
+              ],
+              [
+                71,
+                501,
+                187
+              ],
+              [
+                7,
+                104,
+                192
+              ]
+            ]
+          },
+          "escalation": {
+            "prevalensi_kenaikan": 0.045662100456621,
+            "hari_kenaikan": 200,
+            "precision": 0.129182156133829,
+            "recall": 0.695,
+            "f1": 0.21786833855799373,
+            "alarm_total": 1076,
+            "alarm_benar": 139
+          }
+        }
+      }
+    ],
+    "decision_tree": [
+      {
+        "param": 5,
+        "f1_macro": 0.5814154315048347,
+        "report": {
+          "accuracy": 0.6536529680365297,
+          "f1_macro": 0.5814154315048347,
+          "f1_weighted": 0.6940214409820692,
+          "precision_macro": 0.5823610661729703,
+          "recall_macro": 0.6699611977079459,
+          "per_class": {
+            "AMAN": {
+              "precision": 0.9655647382920111,
+              "recall": 0.6338155515370705,
+              "f1": 0.7652838427947597,
+              "support": 3318
+            },
+            "WASPADA": {
+              "precision": 0.31828316610925306,
+              "recall": 0.7523056653491436,
+              "f1": 0.4473168820994908,
+              "support": 759
+            },
+            "SIAGA": {
+              "precision": 0.4632352941176471,
+              "recall": 0.6237623762376238,
+              "f1": 0.5316455696202532,
+              "support": 303
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "AMAN",
+              "WASPADA",
+              "SIAGA"
+            ],
+            "matrix": [
+              [
+                2103,
+                1119,
+                96
+              ],
+              [
+                65,
+                571,
+                123
+              ],
+              [
+                10,
+                104,
+                189
+              ]
+            ]
+          },
+          "escalation": {
+            "prevalensi_kenaikan": 0.045662100456621,
+            "hari_kenaikan": 200,
+            "precision": 0.0818394388152767,
+            "recall": 0.525,
+            "f1": 0.14160485502360082,
+            "alarm_total": 1283,
+            "alarm_benar": 105
+          }
+        }
+      },
+      {
+        "param": 10,
+        "f1_macro": 0.643895382538651,
+        "report": {
+          "accuracy": 0.7447488584474886,
+          "f1_macro": 0.643895382538651,
+          "f1_weighted": 0.7716233465651876,
+          "precision_macro": 0.6160412444739883,
+          "recall_macro": 0.7211330929460585,
+          "per_class": {
+            "AMAN": {
+              "precision": 0.9662576687116564,
+              "recall": 0.759493670886076,
+              "f1": 0.850489368882889,
+              "support": 3318
+            },
+            "WASPADA": {
+              "precision": 0.3965387509405568,
+              "recall": 0.69433465085639,
+              "f1": 0.5047892720306513,
+              "support": 759
+            },
+            "SIAGA": {
+              "precision": 0.4853273137697517,
+              "recall": 0.7095709570957096,
+              "f1": 0.5764075067024128,
+              "support": 303
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "AMAN",
+              "WASPADA",
+              "SIAGA"
+            ],
+            "matrix": [
+              [
+                2520,
+                726,
+                72
+              ],
+              [
+                76,
+                527,
+                156
+              ],
+              [
+                12,
+                76,
+                215
+              ]
+            ]
+          },
+          "escalation": {
+            "prevalensi_kenaikan": 0.045662100456621,
+            "hari_kenaikan": 200,
+            "precision": 0.12486064659977704,
+            "recall": 0.56,
+            "f1": 0.2041932543299909,
+            "alarm_total": 897,
+            "alarm_benar": 112
+          }
+        }
+      }
+    ],
+    "random_forest": [
+      {
+        "param": 10,
+        "f1_macro": 0.7013522703186695,
+        "report": {
+          "accuracy": 0.780365296803653,
+          "f1_macro": 0.7013522703186695,
+          "f1_weighted": 0.8028292231322236,
+          "precision_macro": 0.6866251607248218,
+          "recall_macro": 0.7561447590627447,
+          "per_class": {
+            "AMAN": {
+              "precision": 0.9732043170822479,
+              "recall": 0.7881253767329717,
+              "f1": 0.8709408825978352,
+              "support": 3318
+            },
+            "WASPADA": {
+              "precision": 0.43128654970760233,
+              "recall": 0.7773386034255599,
+              "f1": 0.5547719793135872,
+              "support": 759
+            },
+            "SIAGA": {
+              "precision": 0.6553846153846153,
+              "recall": 0.7029702970297029,
+              "f1": 0.678343949044586,
+              "support": 303
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "AMAN",
+              "WASPADA",
+              "SIAGA"
+            ],
+            "matrix": [
+              [
+                2615,
+                694,
+                9
+              ],
+              [
+                66,
+                590,
+                103
+              ],
+              [
+                6,
+                84,
+                213
+              ]
+            ]
+          },
+          "escalation": {
+            "prevalensi_kenaikan": 0.045662100456621,
+            "hari_kenaikan": 200,
+            "precision": 0.14624505928853754,
+            "recall": 0.555,
+            "f1": 0.23149113660062565,
+            "alarm_total": 759,
+            "alarm_benar": 111
+          }
+        }
+      },
+      {
+        "param": 12,
+        "f1_macro": 0.7242885391859496,
+        "report": {
+          "accuracy": 0.8095890410958904,
+          "f1_macro": 0.7242885391859496,
+          "f1_weighted": 0.8264314059467271,
+          "precision_macro": 0.7097300224956032,
+          "recall_macro": 0.767698528638932,
+          "per_class": {
+            "AMAN": {
+              "precision": 0.9706090651558074,
+              "recall": 0.8261000602772754,
+              "f1": 0.8925431455551937,
+              "support": 3318
+            },
+            "WASPADA": {
+              "precision": 0.47676282051282054,
+              "recall": 0.7839262187088274,
+              "f1": 0.5929247633283508,
+              "support": 759
+            },
+            "SIAGA": {
+              "precision": 0.6818181818181818,
+              "recall": 0.693069306930693,
+              "f1": 0.6873977086743043,
+              "support": 303
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "AMAN",
+              "WASPADA",
+              "SIAGA"
+            ],
+            "matrix": [
+              [
+                2741,
+                569,
+                8
+              ],
+              [
+                74,
+                595,
+                90
+              ],
+              [
+                9,
+                84,
+                210
+              ]
+            ]
+          },
+          "escalation": {
+            "prevalensi_kenaikan": 0.045662100456621,
+            "hari_kenaikan": 200,
+            "precision": 0.15942028985507245,
+            "recall": 0.495,
+            "f1": 0.24116930572472595,
+            "alarm_total": 621,
+            "alarm_benar": 99
+          }
+        }
+      }
+    ],
+    "xgboost": [
+      {
+        "param": 3,
+        "f1_macro": 0.6671668628640903,
+        "report": {
+          "accuracy": 0.7575342465753425,
+          "f1_macro": 0.6671668628640903,
+          "f1_weighted": 0.7835228858662986,
+          "precision_macro": 0.638847987949486,
+          "recall_macro": 0.7476272196761307,
+          "per_class": {
+            "AMAN": {
+              "precision": 0.9775888717156105,
+              "recall": 0.7625075346594334,
+              "f1": 0.8567558415171013,
+              "support": 3318
+            },
+            "WASPADA": {
+              "precision": 0.4130116959064328,
+              "recall": 0.7444005270092227,
+              "f1": 0.531264692054537,
+              "support": 759
+            },
+            "SIAGA": {
+              "precision": 0.5259433962264151,
+              "recall": 0.735973597359736,
+              "f1": 0.6134800550206327,
+              "support": 303
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "AMAN",
+              "WASPADA",
+              "SIAGA"
+            ],
+            "matrix": [
+              [
+                2530,
+                727,
+                61
+              ],
+              [
+                54,
+                565,
+                140
+              ],
+              [
+                4,
+                76,
+                223
+              ]
+            ]
+          },
+          "escalation": {
+            "prevalensi_kenaikan": 0.045662100456621,
+            "hari_kenaikan": 200,
+            "precision": 0.14367816091954022,
+            "recall": 0.625,
+            "f1": 0.2336448598130841,
+            "alarm_total": 870,
+            "alarm_benar": 125
+          }
+        }
+      },
+      {
+        "param": 6,
+        "f1_macro": 0.7239478266912927,
+        "report": {
+          "accuracy": 0.8146118721461187,
+          "f1_macro": 0.7239478266912927,
+          "f1_weighted": 0.8310077845770086,
+          "precision_macro": 0.6906296131632222,
+          "recall_macro": 0.7899346306987015,
+          "per_class": {
+            "AMAN": {
+              "precision": 0.9799642218246869,
+              "recall": 0.825497287522604,
+              "f1": 0.896123016522166,
+              "support": 3318
+            },
+            "WASPADA": {
+              "precision": 0.5012510425354462,
+              "recall": 0.7918313570487484,
+              "f1": 0.6138917262512767,
+              "support": 759
+            },
+            "SIAGA": {
+              "precision": 0.5906735751295337,
+              "recall": 0.7524752475247525,
+              "f1": 0.6618287373004353,
+              "support": 303
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "AMAN",
+              "WASPADA",
+              "SIAGA"
+            ],
+            "matrix": [
+              [
+                2739,
+                529,
+                50
+              ],
+              [
+                50,
+                601,
+                108
+              ],
+              [
+                6,
+                69,
+                228
+              ]
+            ]
+          },
+          "escalation": {
+            "prevalensi_kenaikan": 0.045662100456621,
+            "hari_kenaikan": 200,
+            "precision": 0.17165354330708663,
+            "recall": 0.545,
+            "f1": 0.26107784431137726,
+            "alarm_total": 635,
+            "alarm_benar": 109
+          }
+        }
+      }
+    ],
+    "lightgbm": [
+      {
+        "param": 15,
+        "f1_macro": 0.7213416311198725,
+        "report": {
+          "accuracy": 0.8118721461187215,
+          "f1_macro": 0.7213416311198725,
+          "f1_weighted": 0.8290848070557711,
+          "precision_macro": 0.6865380656724528,
+          "recall_macro": 0.7924219420919999,
+          "per_class": {
+            "AMAN": {
+              "precision": 0.9833694866232827,
+              "recall": 0.8197709463532248,
+              "f1": 0.8941485864562787,
+              "support": 3318
+            },
+            "WASPADA": {
+              "precision": 0.49835526315789475,
+              "recall": 0.7984189723320159,
+              "f1": 0.6136708860759494,
+              "support": 759
+            },
+            "SIAGA": {
+              "precision": 0.5778894472361809,
+              "recall": 0.759075907590759,
+              "f1": 0.6562054208273894,
+              "support": 303
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "AMAN",
+              "WASPADA",
+              "SIAGA"
+            ],
+            "matrix": [
+              [
+                2720,
+                542,
+                56
+              ],
+              [
+                41,
+                606,
+                112
+              ],
+              [
+                5,
+                68,
+                230
+              ]
+            ]
+          },
+          "escalation": {
+            "prevalensi_kenaikan": 0.045662100456621,
+            "hari_kenaikan": 200,
+            "precision": 0.17737003058103976,
+            "recall": 0.58,
+            "f1": 0.2716627634660422,
+            "alarm_total": 654,
+            "alarm_benar": 116
+          }
+        }
+      },
+      {
+        "param": 31,
+        "f1_macro": 0.7398810961144227,
+        "report": {
+          "accuracy": 0.8289954337899543,
+          "f1_macro": 0.7398810961144227,
+          "f1_weighted": 0.8429491014261375,
+          "precision_macro": 0.7105297714508144,
+          "recall_macro": 0.7956687641403498,
+          "per_class": {
+            "AMAN": {
+              "precision": 0.9786339754816112,
+              "recall": 0.8420735382760699,
+              "f1": 0.905232463955937,
+              "support": 3318
+            },
+            "WASPADA": {
+              "precision": 0.5247863247863248,
+              "recall": 0.8089591567852438,
+              "f1": 0.6365992742353551,
+              "support": 759
+            },
+            "SIAGA": {
+              "precision": 0.6281690140845071,
+              "recall": 0.735973597359736,
+              "f1": 0.6778115501519758,
+              "support": 303
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "AMAN",
+              "WASPADA",
+              "SIAGA"
+            ],
+            "matrix": [
+              [
+                2794,
+                482,
+                42
+              ],
+              [
+                55,
+                614,
+                90
+              ],
+              [
+                6,
+                74,
+                223
+              ]
+            ]
+          },
+          "escalation": {
+            "prevalensi_kenaikan": 0.045662100456621,
+            "hari_kenaikan": 200,
+            "precision": 0.17883211678832117,
+            "recall": 0.49,
+            "f1": 0.2620320855614973,
+            "alarm_total": 548,
+            "alarm_benar": 98
+          }
+        }
+      }
+    ]
+  },
+  "validation": {
+    "majority": {
+      "accuracy": 0.7575342465753425,
+      "f1_macro": 0.287347362951416,
+      "f1_weighted": 0.6530264042964372,
+      "precision_macro": 0.2525114155251142,
+      "recall_macro": 0.3333333333333333,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.7575342465753425,
+          "recall": 1.0,
+          "f1": 0.8620420888542479,
+          "support": 3318
+        },
+        "WASPADA": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 759
+        },
+        "SIAGA": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 303
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            3318,
+            0,
+            0
+          ],
+          [
+            759,
+            0,
+            0
+          ],
+          [
+            303,
+            0,
+            0
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.045662100456621,
+        "hari_kenaikan": 200,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "alarm_total": 0,
+        "alarm_benar": 0
+      }
+    },
+    "persistence": {
+      "accuracy": 0.906392694063927,
+      "f1_macro": 0.8139186735165626,
+      "f1_weighted": 0.9063899812716272,
+      "precision_macro": 0.8134261668904238,
+      "recall_macro": 0.8144174194131418,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.9602169981916817,
+          "recall": 0.9602169981916817,
+          "f1": 0.9602169981916817,
+          "support": 3318
+        },
+        "WASPADA": {
+          "precision": 0.7357992073976222,
+          "recall": 0.7338603425559947,
+          "f1": 0.7348284960422163,
+          "support": 759
+        },
+        "SIAGA": {
+          "precision": 0.7442622950819672,
+          "recall": 0.7491749174917491,
+          "f1": 0.7467105263157894,
+          "support": 303
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            3186,
+            132,
+            0
+          ],
+          [
+            124,
+            557,
+            78
+          ],
+          [
+            8,
+            68,
+            227
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.045662100456621,
+        "hari_kenaikan": 200,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "alarm_total": 0,
+        "alarm_benar": 0
+      }
+    },
+    "logistic_regression": {
+      "accuracy": 0.7121004566210045,
+      "f1_macro": 0.5959865607488511,
+      "f1_weighted": 0.7458094729837134,
+      "precision_macro": 0.5755291689072778,
+      "recall_macro": 0.674968589712183,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.9688498402555911,
+          "recall": 0.731163351416516,
+          "f1": 0.833390587427001,
+          "support": 3318
+        },
+        "WASPADA": {
+          "precision": 0.3593974175035868,
+          "recall": 0.6600790513833992,
+          "f1": 0.4653971202972596,
+          "support": 759
+        },
+        "SIAGA": {
+          "precision": 0.3983402489626556,
+          "recall": 0.6336633663366337,
+          "f1": 0.4891719745222929,
+          "support": 303
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            2426,
+            789,
+            103
+          ],
+          [
+            71,
+            501,
+            187
+          ],
+          [
+            7,
+            104,
+            192
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.045662100456621,
+        "hari_kenaikan": 200,
+        "precision": 0.129182156133829,
+        "recall": 0.695,
+        "f1": 0.21786833855799373,
+        "alarm_total": 1076,
+        "alarm_benar": 139
+      }
+    },
+    "decision_tree": {
+      "accuracy": 0.7447488584474886,
+      "f1_macro": 0.643895382538651,
+      "f1_weighted": 0.7716233465651876,
+      "precision_macro": 0.6160412444739883,
+      "recall_macro": 0.7211330929460585,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.9662576687116564,
+          "recall": 0.759493670886076,
+          "f1": 0.850489368882889,
+          "support": 3318
+        },
+        "WASPADA": {
+          "precision": 0.3965387509405568,
+          "recall": 0.69433465085639,
+          "f1": 0.5047892720306513,
+          "support": 759
+        },
+        "SIAGA": {
+          "precision": 0.4853273137697517,
+          "recall": 0.7095709570957096,
+          "f1": 0.5764075067024128,
+          "support": 303
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            2520,
+            726,
+            72
+          ],
+          [
+            76,
+            527,
+            156
+          ],
+          [
+            12,
+            76,
+            215
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.045662100456621,
+        "hari_kenaikan": 200,
+        "precision": 0.12486064659977704,
+        "recall": 0.56,
+        "f1": 0.2041932543299909,
+        "alarm_total": 897,
+        "alarm_benar": 112
+      }
+    },
+    "random_forest": {
+      "accuracy": 0.8095890410958904,
+      "f1_macro": 0.7242885391859496,
+      "f1_weighted": 0.8264314059467271,
+      "precision_macro": 0.7097300224956032,
+      "recall_macro": 0.767698528638932,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.9706090651558074,
+          "recall": 0.8261000602772754,
+          "f1": 0.8925431455551937,
+          "support": 3318
+        },
+        "WASPADA": {
+          "precision": 0.47676282051282054,
+          "recall": 0.7839262187088274,
+          "f1": 0.5929247633283508,
+          "support": 759
+        },
+        "SIAGA": {
+          "precision": 0.6818181818181818,
+          "recall": 0.693069306930693,
+          "f1": 0.6873977086743043,
+          "support": 303
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            2741,
+            569,
+            8
+          ],
+          [
+            74,
+            595,
+            90
+          ],
+          [
+            9,
+            84,
+            210
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.045662100456621,
+        "hari_kenaikan": 200,
+        "precision": 0.15942028985507245,
+        "recall": 0.495,
+        "f1": 0.24116930572472595,
+        "alarm_total": 621,
+        "alarm_benar": 99
+      }
+    },
+    "xgboost": {
+      "accuracy": 0.8146118721461187,
+      "f1_macro": 0.7239478266912927,
+      "f1_weighted": 0.8310077845770086,
+      "precision_macro": 0.6906296131632222,
+      "recall_macro": 0.7899346306987015,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.9799642218246869,
+          "recall": 0.825497287522604,
+          "f1": 0.896123016522166,
+          "support": 3318
+        },
+        "WASPADA": {
+          "precision": 0.5012510425354462,
+          "recall": 0.7918313570487484,
+          "f1": 0.6138917262512767,
+          "support": 759
+        },
+        "SIAGA": {
+          "precision": 0.5906735751295337,
+          "recall": 0.7524752475247525,
+          "f1": 0.6618287373004353,
+          "support": 303
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            2739,
+            529,
+            50
+          ],
+          [
+            50,
+            601,
+            108
+          ],
+          [
+            6,
+            69,
+            228
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.045662100456621,
+        "hari_kenaikan": 200,
+        "precision": 0.17165354330708663,
+        "recall": 0.545,
+        "f1": 0.26107784431137726,
+        "alarm_total": 635,
+        "alarm_benar": 109
+      }
+    },
+    "lightgbm": {
+      "accuracy": 0.8289954337899543,
+      "f1_macro": 0.7398810961144227,
+      "f1_weighted": 0.8429491014261375,
+      "precision_macro": 0.7105297714508144,
+      "recall_macro": 0.7956687641403498,
+      "per_class": {
+        "AMAN": {
+          "precision": 0.9786339754816112,
+          "recall": 0.8420735382760699,
+          "f1": 0.905232463955937,
+          "support": 3318
+        },
+        "WASPADA": {
+          "precision": 0.5247863247863248,
+          "recall": 0.8089591567852438,
+          "f1": 0.6365992742353551,
+          "support": 759
+        },
+        "SIAGA": {
+          "precision": 0.6281690140845071,
+          "recall": 0.735973597359736,
+          "f1": 0.6778115501519758,
+          "support": 303
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "AMAN",
+          "WASPADA",
+          "SIAGA"
+        ],
+        "matrix": [
+          [
+            2794,
+            482,
+            42
+          ],
+          [
+            55,
+            614,
+            90
+          ],
+          [
+            6,
+            74,
+            223
+          ]
+        ]
+      },
+      "escalation": {
+        "prevalensi_kenaikan": 0.045662100456621,
+        "hari_kenaikan": 200,
+        "precision": 0.17883211678832117,
+        "recall": 0.49,
+        "f1": 0.2620320855614973,
+        "alarm_total": 548,
+        "alarm_benar": 98
+      }
+    }
+  },
+  "model_name": "persistence",
+  "selected_by_validation": "persistence",
+  "majority_level": 0,
+  "thresholds": {
+    "bojonegoro": {
+      "waspada": 971.75,
+      "siaga": 1305.17,
+      "n_hari": 2916
+    },
+    "jember": {
+      "waspada": 43.36,
+      "siaga": 57.34,
+      "n_hari": 2916
+    },
+    "tulungagung": {
+      "waspada": 1.8,
+      "siaga": 3.1510000000000082,
+      "n_hari": 2904
+    },
+    "driyorejo": {
+      "waspada": 29.9,
+      "siaga": 42.75,
+      "n_hari": 2916
+    },
+    "laren": {
+      "waspada": 1050.96,
+      "siaga": 1409.5900000000001,
+      "n_hari": 2857
+    },
+    "madiun": {
+      "waspada": 2.81,
+      "siaga": 3.84,
+      "n_hari": 2916
+    },
+    "bangil": {
+      "waspada": 30.99,
+      "siaga": 47.98,
+      "n_hari": 2916
+    },
+    "blitar": {
+      "waspada": 2.44,
+      "siaga": 3.73,
+      "n_hari": 2871
+    },
+    "malang": {
+      "waspada": 55.23,
+      "siaga": 77.07,
+      "n_hari": 2916
+    },
+    "mojokerto": {
+      "waspada": 826.94,
+      "siaga": 1105.62,
+      "n_hari": 2916
+    },
+    "genteng": {
+      "waspada": 2.4,
+      "siaga": 3.9000000000000004,
+      "n_hari": 2916
+    },
+    "kediri": {
+      "waspada": 525.02,
+      "siaga": 695.63,
+      "n_hari": 2916
+    }
+  }
+}

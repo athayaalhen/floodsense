@@ -1,0 +1,48 @@
+
+# Tambahan layanan Airflow.
+# Gunakan bersama docker-compose.yml utama.
+
+services:
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+
+    container_name: floodsense_v2_airflow
+    profiles: ["airflow"]
+
+    env_file: .env
+
+    environment:
+      AIRFLOW_HOME: /opt/airflow
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "True"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: Asia/Jakarta
+      AIRFLOW__WEBSERVER__DEFAULT_UI_TIMEZONE: Asia/Jakarta
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "False"
+      PYTHONPATH: /app
+      SPARK_MASTER: local[2]
+      SPARK_DRIVER_MEMORY: 1g
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    volumes:
+      - .:/app
+      - ./dags:/opt/airflow/dags
+      - airflow_data:/opt/airflow
+
+    working_dir: /app
+
+    command: ["airflow", "standalone"]
+
+    mem_limit: 3g
+
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+volumes:
+  airflow_data:

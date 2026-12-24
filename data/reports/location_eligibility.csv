@@ -1,0 +1,13 @@
+location_id,n_valid,n_unique,zero_fraction,use_for_model
+bangil,2922,1107,0.0,True
+blitar,2922,464,0.015400410677618069,True
+bojonegoro,2922,1433,0.0,True
+driyorejo,2922,1097,0.0,True
+genteng,2922,428,0.0,True
+jember,2922,1221,0.0,True
+kediri,2922,1537,0.0,True
+laren,2922,1376,0.020191649555099247,True
+madiun,2922,400,0.0,True
+malang,2922,1258,0.0,True
+mojokerto,2922,1496,0.0,True
+tulungagung,2922,413,0.004106776180698152,True

@@ -1,0 +1,9 @@
+# Ambang label risiko. Dikalibrasi dari data (persentil per lokasi), bukan angka magic.
+# Label = kelas debit HARI BERIKUTNYA (t+1). Fitur hanya memakai informasi sampai hari t.
+label:
+  approach: percentile_next_day
+  horizon_days: 1
+  target_variable: river_discharge
+  percentiles: {waspada: 75, siaga: 90}   # P75 = WASPADA, P90 = SIAGA
+  calibrate_on: train_only                # persentil hanya dari data latih
+# Hasil kalibrasi ditulis ke models/thresholds_calibrated.json oleh train.py
