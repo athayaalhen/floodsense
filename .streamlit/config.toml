@@ -1,4 +1,14 @@
 [theme]
-base="light"
-primaryColor="#1769e0"
-backgroundColor="#f4f7fc"
+base = "light"
+primaryColor = "#1565c0"
+backgroundColor = "#f6f8fb"
+secondaryBackgroundColor = "#eaf0f7"
+textColor = "#17233c"
+baseRadius = "medium"
+showWidgetBorder = true
+
+[theme.sidebar]
+backgroundColor = "#ffffff"
+
+[client]
+showErrorDetails = "none"

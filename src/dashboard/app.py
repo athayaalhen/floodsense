@@ -1,31 +1,22 @@
-"""Dashboard FloodSense. Jalankan: streamlit run src/dashboard/app.py"""
+"""Dashboard FloodSense. Jalankan: streamlit run src/dashboard/app.py (hanya membaca MongoDB)."""
 import sys
 from datetime import timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-import altair as alt
 import pandas as pd
-import pydeck as pdk
 import streamlit as st
 
+from src.common.config import load_locations, load_settings
+from src.dashboard import components as ui
 from src.dashboard import data
-from src.db.mongo import get_db
+from src.db.mongo import get_db, utcnow
 
-LEVEL = {0: ("AMAN", "#1b9e4b", "#d8f5e2"), 1: ("WASPADA", "#e0a100", "#fff0bd"), 2: ("SIAGA", "#d62f2f", "#ffdada")}
-PAGES = ["Dashboard", "Monitoring Risiko", "Monitoring Model", "Kesehatan Pipeline"]
-CSS = """<style>
-[data-testid=stSidebar]{background:linear-gradient(180deg,#0b3d91,#08285f)}
-[data-testid=stSidebar] p,[data-testid=stSidebar] label,[data-testid=stSidebar] h2{color:#fff}
-[data-testid=stSidebar] button p{color:#0b3d91}
-.block-container{padding-top:3rem}
-.card{border-radius:14px;padding:14px 18px;border:1px solid #dbe6f7;background:#e8f1ff;color:#10214b}
-.card.red{background:#ffecec;border-color:#f6cccc}.card b{font-size:1.7rem;display:block}
-.pill{float:right;background:#e3ecfb;border-radius:20px;padding:6px 14px;font-size:.85rem;color:#10214b}
-table.s{width:100%;font-size:.85rem;border-collapse:collapse;color:#10214b}table.s td,table.s th{padding:6px;border-bottom:1px solid #e3e9f3;text-align:left}
-.tag{border-radius:10px;padding:2px 10px;font-weight:700;font-size:.75rem}
-</style>"""
+STAGES = [("Ambil Data", "ingest_forecast", ("weather_rows", "discharge_rows")),
+          ("Olah Data", "etl_recent", ("feature_rows_upserted",)),
+          ("Prediksi Risiko", "predict", ("rows_output",))]
+STATUS = {"success": ("Berhasil", "green"), "partial": ("Sebagian", "orange"), "failed": ("Gagal", "red")}
 
 
 @st.cache_resource
@@ -33,162 +24,270 @@ def database():
     return get_db()
 
 
-def card(col, title, value, note, red=False):
-    col.markdown(f'<div class="card{" red" if red else ""}">{title}<b>{value}</b><small>{note}</small></div>', unsafe_allow_html=True)
+def number(value, fmt="{:.2f}"):
+    return "-" if value is None or pd.isna(value) else fmt.format(value)
 
 
-def series(db, locs, days):
-    """Rentang tanggal kalender (bukan N dokumen terakhir), agar data 2025 tidak tersambung ke 2026."""
-    last = db["features"].find_one({"location_id": {"$in": locs}}, sort=[("date", -1)])
-    if not last:
-        return pd.DataFrame()
-    docs = db["features"].find({"location_id": {"$in": locs}, "date": {"$gt": last["date"] - timedelta(days=days)}},
-                               {"_id": 0, "location_id": 1, "date": 1, "q": 1, "rain_1d": 1})
-    return pd.DataFrame(list(docs)).sort_values("date")
+def guide():
+    with st.expander("Cara Membaca Dashboard Ini"):
+        st.markdown(
+            "- 🟢 **AMAN**: debit sungai di bawah ambang waspada lokasi tersebut.\n"
+            "- 🟡 **WASPADA**: debit termasuk tinggi dibanding riwayat lokasi itu.\n"
+            "- 🔴 **SIAGA**: debit termasuk sangat tinggi dibanding riwayat lokasi itu.\n"
+            "- ⚠️ **Peringatan peningkatan risiko**: kondisi hari berikutnya diperkirakan naik satu tingkat atau lebih. "
+            "Peringatan bisa keliru dan tidak semua kenaikan terdeteksi.\n"
+            "- **Sumber data**: Open-Meteo dan model debit GloFAS. Debit adalah perkiraan, bukan pengukuran sensor sungai. "
+            "Ikuti informasi resmi BPBD untuk tindakan keselamatan.")
 
 
-def risk_map(frame):
-    rows = []
-    for r in frame.to_dict("records"):
-        level = r.get("current_level")
-        hexa = LEVEL[int(level)][1] if pd.notna(level) else "#8a8f99"
-        rgb = [int(hexa[i:i + 2], 16) for i in (1, 3, 5)]
-        rows.append({"name": r["name"], "lat": r["latitude"], "lon": r["longitude"], "c": rgb, "h": rgb + [60],
-                     "s": 11000 if r.get("alert") == True else 6500,
-                     "info": f"{LEVEL[int(level)][0] if pd.notna(level) else 'Tidak tersedia'}" + (" | berpotensi naik" if r.get("alert") == True else "")})
-    dots = lambda colour, radius: pdk.Layer("ScatterplotLayer", rows, get_position="[lon, lat]", get_fill_color=colour,
-                                            get_radius=radius, pickable=True)
-    text = pdk.Layer("TextLayer", rows, get_position="[lon, lat]", get_text="name", get_size=12,
-                     get_color=[16, 33, 75], get_pixel_offset=[0, -16])
-    st.pydeck_chart(pdk.Deck([dots("h", "s"), dots("c", 2800), text], map_style="light", tooltip={"text": "{name}\n{info}"},
-                             initial_view_state=pdk.ViewState(latitude=-7.75, longitude=112.6, zoom=7.1)), height=330)
-    st.caption("Hijau AMAN · Kuning WASPADA · Merah SIAGA · Abu tidak tersedia. Lingkaran besar = ada peringatan "
-               "kenaikan (ukuran bukan radius banjir).")
+def predictions(db):
+    """Kembalikan (frame, as_of) atau None setelah menampilkan keadaan kosong."""
+    frame, as_of, stale = data.latest_predictions(db)
+    if frame.empty:
+        st.info("Belum ada penilaian. Prediksi akan tampil setelah proses data selesai dijalankan.")
+        return None
+    st.caption(f"Data debit {as_of:%d-%m-%Y} (UTC). Prediksi untuk {as_of + timedelta(days=1):%d-%m-%Y}.")
+    if stale:
+        st.warning(f"Data sudah lama: pembaruan terakhir memakai debit {as_of:%d-%m-%Y}. Jangan dianggap kondisi saat ini.")
+    return frame, as_of
 
 
-def trend(hist, row, days):
-    st.subheader(f"Tren curah hujan dan debit: {row['name']}")
-    one = hist[hist["location_id"] == row["location_id"]] if not hist.empty else hist
-    if one.empty:
-        st.info("Belum ada data tren.")
+def page_summary(db):
+    result = predictions(db)
+    if result is None:
         return
-    base = alt.Chart(one).encode(x=alt.X("date:T", title=None, axis=alt.Axis(format="%d %b")))
-    rain = base.mark_area(opacity=.3, color="#1769e0", line=True, point=True).encode(y=alt.Y("rain_1d:Q", title="Hujan (mm/hari)"))
-    q = base.mark_line(color="#f08a00", point=True).encode(y=alt.Y("q:Q", title="Debit (m³/s)"))
-    layers = [q]
-    if pd.notna(row.get("threshold_siaga")):
-        layers.append(alt.Chart(pd.DataFrame({"q": [row["threshold_siaga"]]})).mark_rule(color="#d62f2f", strokeDash=[6, 4]).encode(y="q:Q"))
-    st.altair_chart(alt.layer(rain, alt.layer(*layers)).resolve_scale(y="independent").properties(height=250), width="stretch")
-    st.caption(f"Biru = hujan, jingga = debit, garis merah = ambang siaga. Tersedia {len(one)} dari {days} hari.")
+    frame, as_of = result
+    levels = frame["current_level"]
+    siaga, waspada, aman = int((levels == 2).sum()), int((levels == 1).sum()), int((levels == 0).sum())
+    alerts, missing = int((frame["alert"] == True).sum()), int(levels.isna().sum())
+    text = f"Dari **{len(frame)} lokasi**: {siaga} SIAGA, {waspada} WASPADA, dan {aman} AMAN."
+    text += f" **{alerts} lokasi** berpotensi naik." if alerts else " Tidak ada peringatan kenaikan."
+    if missing:
+        text += f" {missing} lokasi belum memiliki data."
+    (st.error if siaga else st.warning if waspada or alerts or missing else st.success)(text)
+
+    run = data.last_run(db)
+    updated = data.wib(run["finished_at"]) if run else "-"
+    cards = [("Lokasi SIAGA", siaga, "red", "Perlu perhatian", "Tidak ada"),
+             ("Lokasi WASPADA", waspada, "orange", "Pantau", "Tidak ada"),
+             ("Peringatan Peningkatan Risiko", alerts, "violet", "Berpotensi naik", "Tidak ada")]
+    columns = st.columns([1, 1, 1.2, 1.3])
+    for column, (label, value, colour, active, idle) in zip(columns, cards):
+        with column.container(border=True, height="stretch"):
+            st.metric(label, value)
+            st.badge(active if value else idle, color=colour if value else "gray")
+    with columns[3].container(border=True, height="stretch"):
+        st.metric("Data Terakhir Diperbarui", updated[:5] + updated[10:16] if run else "-")
+        st.caption(updated)
+
+    st.subheader("Peta persebaran risiko")
+    ui.risk_map(frame)
+    st.subheader("Lokasi dengan risiko tertinggi")
+    ui.show_table(ui.risk_table(frame, data.discharge_changes(db, as_of)).head(5))
+
+    names = dict(zip(frame["location_id"], frame["name"]))
+    chosen = st.selectbox("Lihat detail lokasi", list(names), index=None, format_func=names.get,
+                          placeholder="Pilih lokasi", key="summary_location")
+    if chosen:
+        row = frame[frame["location_id"] == chosen].iloc[0]
+        with st.container(border=True):
+            st.markdown(f"**{row['name']}**")
+            a, b, c = st.columns(3)
+            a.metric("Kondisi Sekarang", ui.level_text(row.get("current_level")))
+            b.metric("Prediksi Besok", ui.level_text(row.get("alert_level")))
+            c.metric("Debit Sungai", number(row.get("q"), "{:.2f} m³/s"))
+            st.caption("Grafik riwayat tersedia di halaman Monitoring Lokasi.")
+    guide()
 
 
-def status_table(frame):
-    body = ""
-    for r in frame.to_dict("records"):
-        level = r.get("current_level")
-        name, fg, bg = LEVEL[int(level)] if pd.notna(level) else ("N/A", "#555", "#eee")
-        alert = r.get("alert")
-        note = "Tidak tersedia" if alert is None or pd.isna(alert) else "⚠️ Berpotensi naik" if alert else "Tidak ada"
-        q = f"{r['q']:.1f}" if pd.notna(r.get("q")) else "-"
-        body += f'<tr><td>{r["name"]}</td><td>{q}</td><td>{note}</td><td><span class="tag" style="color:{fg};background:{bg}">{name}</span></td></tr>'
-    st.subheader("Status per lokasi")
-    st.markdown(f'<table class="s"><tr><th>Lokasi</th><th>Debit m³/s</th><th>Peringatan naik</th><th>Kondisi</th></tr>{body}</table>', unsafe_allow_html=True)
+def page_monitoring(db):
+    locations = {l["location_id"]: l["name"] for l in load_locations()}
+    a, b = st.columns([2, 1])
+    loc = a.selectbox("Lokasi sungai", list(locations), format_func=locations.get, key="monitor_location")
+    days = b.selectbox("Rentang waktu", [7, 14, 30], index=1, format_func=lambda d: f"{d} hari terakhir", key="monitor_days")
+    result = predictions(db)
+    row, hist = {}, data.history(db, loc, days)
+    if result:
+        frame, as_of = result
+        row = frame[frame["location_id"] == loc].iloc[0].to_dict()
+        if pd.isna(row.get("current_level")):
+            st.info("Prediksi untuk lokasi ini belum tersedia.")
+
+    rain, rain_date = None, None
+    if not hist.empty:
+        valid = hist.dropna(subset=["rain_1d"]) if "rain_1d" in hist else hist.iloc[0:0]
+        if len(valid):
+            rain, rain_date = valid.iloc[-1]["rain_1d"], valid.iloc[-1]["date"]
+    with st.container(border=True):
+        a, b, c, d = st.columns(4)
+        a.metric("Kondisi Sekarang", ui.level_text(row.get("current_level")))
+        b.metric("Prediksi Besok", ui.level_text(row.get("alert_level")))
+        c.metric("Debit Terbaru", number(row.get("q"), "{:.2f} m³/s"))
+        d.metric("Curah Hujan Terbaru", number(rain, "{:.1f} mm"))
+        a, b, c, d = st.columns(4)
+        a.metric("Ambang WASPADA", number(row.get("threshold_waspada"), "{:.2f} m³/s"))
+        b.metric("Ambang SIAGA", number(row.get("threshold_siaga"), "{:.2f} m³/s"))
+        if rain_date is not None:
+            st.caption(f"Curah hujan tanggal {rain_date:%d-%m-%Y}.")
+        if row.get("alert") == True:
+            st.warning("Peringatan: risiko di lokasi ini berpotensi meningkat.")
+
+    if len(hist) < 2 or not {"q", "rain_1d"} <= set(hist.columns):
+        st.info("Data historis belum mencukupi untuk menampilkan grafik.")
+    else:
+        ui.trend_charts(hist, row.get("threshold_waspada"), row.get("threshold_siaga"))
+        if len(hist) < days:
+            st.caption(f"Baru tersedia {len(hist)} dari {days} hari.")
+    if result:
+        st.subheader("Semua lokasi")
+        ui.show_table(ui.risk_table(frame, data.discharge_changes(db, as_of)))
+    guide()
 
 
-def model_panel(db, full=False):
+def page_evaluation(db):
     metrics, source = data.model_metrics(db)
-    st.subheader("Ringkasan model (LightGBM)")
-    if not metrics:
-        st.info("Metrik belum ada.")
+    model = ((metrics or {}).get("models") or {}).get("lightgbm")
+    if not model:
+        st.info("Hasil evaluasi model belum tersedia.")
         return
-    m = metrics["models"]["lightgbm"]
-    cols = st.columns(4) if full else [*st.columns(2), *st.columns(2)]
-    for col, (label, value) in zip(cols, [("F1 Macro", m["f1_macro"]), ("Recall SIAGA", m["per_class"]["SIAGA"]["recall"]),
-                                                   ("Precision naik", m["escalation"]["precision"]), ("Recall naik", m["escalation"]["recall"])]):
-        card(col, label, f"{value:.2f}", "uji 2023–2025")
-    if full:
-        st.dataframe(pd.DataFrame([{"Model": n, "F1 Macro": r["f1_macro"], "Precision naik": r["escalation"]["precision"],
-                                    "Recall naik": r["escalation"]["recall"]} for n, r in metrics["models"].items()]).round(3),
-                     hide_index=True, width="stretch")
-        st.caption(f"Sumber: {source}. Persistence unggul di F1 Macro tetapi tidak pernah mendeteksi kenaikan. "
-                   "Label berasal dari persentil debit, bukan catatan banjir.")
+    split = metrics.get("split", {})
+    st.markdown("**Model peringatan kenaikan: LightGBM**")
+    st.caption(f"Sumber: {source}. Data latih sampai {split.get('train_end', '-')}, diuji pada periode sesudahnya "
+               f"({metrics.get('test_rows', '-')} baris).")
+    with st.container(border=True):
+        a, b, c = st.columns(3)
+        a.metric("Precision (Macro)", number(model.get("precision_macro"), "{:.3f}"))
+        b.metric("Recall (Macro)", number(model.get("recall_macro"), "{:.3f}"))
+        c.metric("F1 Macro", number(model.get("f1_macro"), "{:.3f}"))
+    st.caption("Precision: seberapa sering tebakan model benar. Recall: seberapa banyak kejadian yang berhasil ditemukan. "
+               "F1 menggabungkan keduanya. Macro berarti tiap kelas dihitung sama penting. Nilai 1 adalah sempurna.")
+
+    esc = model.get("escalation") or {}
+    siaga = (model.get("per_class") or {}).get("SIAGA") or {}
+    st.subheader("Kemampuan mendeteksi kenaikan risiko")
+    with st.container(border=True):
+        a, b, c, d = st.columns(4)
+        a.metric("Precision Kenaikan", number(esc.get("precision"), "{:.1%}"))
+        b.metric("Recall Kenaikan", number(esc.get("recall"), "{:.1%}"))
+        c.metric("Recall SIAGA", number(siaga.get("recall"), "{:.1%}"))
+        d.metric("Precision SIAGA", number(siaga.get("precision"), "{:.1%}"))
+    if esc:
+        st.info(f"Dari {esc.get('alarm_total', '-')} peringatan kenaikan, {esc.get('alarm_benar', '-')} benar. "
+                f"Ada {esc.get('hari_kenaikan', '-')} kejadian kenaikan pada data uji. Angka kenaikan mencakup semua "
+                "kenaikan tingkat, sedangkan angka SIAGA mengukur pengenalan kelas SIAGA secara umum.")
+
+    matrix = model.get("confusion_matrix")
+    if matrix:
+        st.subheader("Confusion Matrix")
+        st.dataframe(pd.DataFrame(matrix["matrix"], index=[f"Sebenarnya {l}" for l in matrix["labels"]],
+                                  columns=[f"Diprediksi {l}" for l in matrix["labels"]]), width="stretch")
+        st.caption("Angka pada diagonal adalah tebakan yang benar.")
+
+    st.subheader("Perbandingan dengan baseline dan model lain")
+    names = {"majority": "Baseline: kelas terbanyak", "persistence": "Baseline: persistence",
+             "logistic_regression": "Logistic Regression", "decision_tree": "Decision Tree",
+             "random_forest": "Random Forest", "xgboost": "XGBoost", "lightgbm": "LightGBM"}
+    st.dataframe(pd.DataFrame([{
+        "Model": names.get(k, k), "F1 Macro": v.get("f1_macro"), "Precision": v.get("precision_macro"),
+        "Recall": v.get("recall_macro"), "F1 Kenaikan": (v.get("escalation") or {}).get("f1"),
+    } for k, v in metrics["models"].items()]), hide_index=True, width="stretch",
+        column_config={c: st.column_config.NumberColumn(format="%.3f") for c in ("F1 Macro", "Precision", "Recall", "F1 Kenaikan")})
+    st.caption("Persistence menganggap kondisi besok sama dengan hari ini, sehingga tidak pernah memberi peringatan "
+               "kenaikan walaupun skor umumnya tinggi. Karena itu peringatan memakai LightGBM.")
 
 
-def pipeline_panel(db, full=False):
-    st.subheader("Kesehatan pipeline")
-    runs = list(db["pipeline_runs"].find({}, {"_id": 0}).sort("started_at", -1).limit(60))
-    for col, (task, label) in zip(st.columns(3), [("ingest", "Ingest"), ("etl", "ETL"), ("predict", "Predict")]):
-        run = next((r for r in runs if task in str(r.get("task", ""))), None)
-        status = run.get("status", "-") if run else "belum ada"
-        card(col, label, "✅" if status == "success" else "⚠️", status, red=status not in ("success", "belum ada"))
-    written = [{"waktu": r["started_at"] + timedelta(hours=7), "task": r.get("task"), "record": r["rows_output"]}
-               for r in runs if r.get("rows_output") is not None]
-    if written:
-        st.altair_chart(alt.Chart(pd.DataFrame(written)).mark_bar().encode(
-            x=alt.X("yearmonthdatehoursminutes(waktu):O", title="Waktu run (WIB)"), y=alt.Y("record:Q", title="Record ditulis"),
-            color="task:N").properties(height=200), width="stretch")
-    if full:
-        st.dataframe(pd.DataFrame(data.counts(db).items(), columns=["Koleksi", "Record"]), hide_index=True)
-        st.dataframe(data.recent_runs(db), hide_index=True, width="stretch")
+def records(run, fields):
+    values = [run[f] for f in fields if run.get(f) is not None]
+    return sum(values) if values else None
 
 
-def content(page, choice, days):
-    try:
-        db = database()
-        run = data.last_run(db)
-        total = f"{sum(data.counts(db).values()):,}".replace(",", ".")
-        st.markdown(f'<span class="pill">Terakhir diperbarui: {data.wib(run["finished_at"]) if run else "-"} · Total record: {total}</span>', unsafe_allow_html=True)
-        st.title("🌊 Flood Early Warning Analytics")
-        st.caption("Kondisi debit saat ini dan peringatan kenaikan risiko, Jawa Timur")
-        if page == "Monitoring Model":
-            return model_panel(db, full=True)
-        if page == "Kesehatan Pipeline":
-            return pipeline_panel(db, full=True)
-        frame, as_of, stale = data.latest_predictions(db)
-        if frame.empty:
-            return st.info("Belum ada penilaian. Jalankan DAG atau predict.")
-        if stale:
-            st.error(f"Data kedaluwarsa: debit terakhir {as_of:%d-%m-%Y}.")
-        if choice != "Semua lokasi":
-            frame = frame[frame["name"] == choice]
-        # fokus tren: lokasi dengan debit tertinggi relatif terhadap ambang siaga
-        ratio = (frame.get("q") / frame.get("threshold_siaga")).fillna(-1)
-        row = frame.loc[ratio.idxmax()]
-        hist = series(db, list(frame["location_id"]), days)
-        daily = hist.groupby("date")["rain_1d"].mean() if not hist.empty else pd.Series(dtype=float)
-        rain = f"{daily.iloc[-1]:.1f} mm" if len(daily) else "-"
-        rain_note = f"{daily.iloc[-1] - daily.iloc[-2]:+.1f} mm vs hari sebelumnya" if len(daily) > 1 else "rata-rata lokasi"
-        cols = st.columns(4)
-        risky = int((frame["current_level"] >= 1).sum())
-        card(cols[0], "📍 Lokasi aktif", int(frame["current_level"].notna().sum()), f"dari {len(frame)} lokasi")
-        card(cols[1], "⚠️ Waspada / Siaga", risky, f"{int((frame['alert'] == True).sum())} peringatan naik", red=True)
-        card(cols[2], "🌧️ Curah hujan terakhir", rain, rain_note)
-        card(cols[3], "💧 Debit terakhir", f"{row['q']:.1f} m³/s" if pd.notna(row.get("q")) else "-", row["name"])
-        st.caption(f"Debit {as_of:%d-%m-%Y} (UTC, estimasi GloFAS). Peringatan untuk satu hari sesudahnya.")
-        left, right = st.columns([3, 2])
-        with left:
-            st.subheader("Peta risiko")
-            risk_map(frame)
-            trend(hist, row, days)
-        with right:
-            status_table(frame)
-            st.caption("Alarm sering keliru (precision uji sekitar 0,24).")
-            if page == "Dashboard":
-                model_panel(db)
-                pipeline_panel(db)
-    except Exception as exc:
-        st.error(f"Gagal menampilkan data ({type(exc).__name__}). Periksa MongoDB dan log dashboard.")
-        print(f"dashboard error: {exc!r}", file=sys.stderr)
+def page_pipeline(db):
+    st.markdown("**Ambil Data → Olah Data → Prediksi Risiko**")
+    history = {task: data.task_runs(db, task) for _, task, _ in STAGES}
+    if not any(history.values()):
+        st.info("Pipeline belum pernah berjalan.")
+    for column, (title, task, fields) in zip(st.columns(3), STAGES):
+        run = history[task][0] if history[task] else {}
+        label, colour = STATUS.get(run.get("status"), ("Belum ada", "gray"))
+        with column.container(border=True, height="stretch"):
+            st.markdown(f"**{title}**")
+            st.badge(label, color=colour)
+            count = records(run, fields)
+            st.metric("Record pada run terakhir", "-" if count is None else f"{count:,}".replace(",", "."))
+            st.caption(f"Terakhir: {data.wib(run.get('finished_at'))}")
 
+    st.subheader("Riwayat run")
+    for tab, (_, task, fields) in zip(st.tabs([s[0] for s in STAGES]), STAGES):
+        with tab:
+            if not history[task]:
+                st.info("Belum ada riwayat.")
+                continue
+            st.dataframe(pd.DataFrame([{
+                "Mulai": data.wib(r.get("started_at")), "Selesai": data.wib(r.get("finished_at")),
+                "Status": STATUS.get(r.get("status"), (r.get("status"),))[0], "Record": records(r, fields),
+            } for r in history[task]]), hide_index=True, width="stretch")
+
+    st.subheader("Total record per koleksi")
+    totals = data.counts(db)
+    st.metric("Total record", f"{sum(totals.values()):,}".replace(",", "."))
+    st.dataframe(pd.DataFrame(totals.items(), columns=["Koleksi", "Record"]), hide_index=True, width="stretch")
+    latest = db["features"].find_one(sort=[("date", -1)])
+    st.caption(f"Tanggal data olahan terbaru: {latest['date']:%d-%m-%Y}." if latest else "Data olahan belum tersedia.")
+
+
+def page_about(db):
+    cfg = load_settings()["data"]
+    st.subheader("Sumber data")
+    st.markdown("- **Cuaca**: Open-Meteo (data historis untuk pelatihan, API prakiraan untuk operasional).\n"
+                "- **Debit sungai**: Open-Meteo Flood API berbasis model GloFAS.\n\n"
+                "Debit **bukan pengukuran langsung sensor sungai**, melainkan estimasi model.")
+    st.subheader("Cakupan dan periode")
+    locations = pd.DataFrame(load_locations())
+    st.markdown(f"{len(locations)} lokasi di Jawa Timur. Data historis {cfg['start_date']} sampai {cfg['end_date']}, "
+                "ditambah data terbaru dari proses berkala.")
+    locations["river_basin"] = locations["river_basin"].str.replace(" (kandidat)", "", regex=False)
+    st.dataframe(locations[["name", "river_basin"]].rename(columns={"name": "Lokasi", "river_basin": "Sungai / DAS"}),
+                 hide_index=True, width="stretch")
+    st.subheader("Proses pengolahan")
+    st.markdown("Data cuaca per jam dibersihkan dan diringkas menjadi harian, digabung dengan debit, lalu dibuat "
+                "ciri seperti debit beberapa hari sebelumnya dan akumulasi hujan. Kondisi sekarang ditentukan dari "
+                "ambang debit; model LightGBM memperkirakan tingkat hari berikutnya.")
+    st.subheader("Penentuan tingkat risiko")
+    st.markdown("Ambang dihitung per lokasi dari riwayat debit pada data latih.\n\n"
+                "- **AMAN**: di bawah persentil ke-75.\n- **WASPADA**: mulai persentil ke-75.\n"
+                "- **SIAGA**: mulai persentil ke-90.")
+    st.subheader("Keterbatasan")
+    st.markdown("- Tingkat risiko menggambarkan debit yang tinggi, bukan kepastian terjadi banjir.\n"
+                "- Model tidak divalidasi dengan catatan kejadian banjir.\n"
+                "- Peringatan sering keliru dan sebagian kenaikan terlewat (lihat Evaluasi Model).\n"
+                "- Sebagian lokasi berdekatan sehingga datanya sangat mirip.\n"
+                "- Sistem tidak menggantikan peringatan resmi BMKG atau BPBD.")
+
+
+def render(title, body, every):
+    @st.fragment(run_every=every)
+    def content():
+        st.title(title)
+        st.caption(f"Data dimuat: {data.wib(utcnow())}")
+        try:
+            body(database())
+        except Exception as exc:
+            st.error("Data belum dapat ditampilkan. Periksa koneksi database, lalu muat ulang.")
+            print(f"dashboard error: {exc!r}", file=sys.stderr)
+    content()
+
+
+PAGES = [("Ringkasan", "Ringkasan Risiko Banjir Jawa Timur", "ringkasan", ":material/dashboard:", page_summary),
+         ("Monitoring Lokasi", "Monitoring Lokasi", "lokasi", ":material/location_on:", page_monitoring),
+         ("Evaluasi Model", "Evaluasi Model", "model", ":material/analytics:", page_evaluation),
+         ("Pipeline Data", "Pipeline Data", "pipeline", ":material/sync:", page_pipeline),
+         ("Tentang Data dan Batasan", "Tentang Data dan Batasan", "tentang", ":material/info:", page_about)]
 
 st.set_page_config(page_title="FloodSense", page_icon="🌊", layout="wide")
-st.markdown(CSS, unsafe_allow_html=True)
 with st.sidebar:
-    st.header("🌊 FloodSense")
-    page = st.radio("Menu", PAGES, label_visibility="collapsed")
-    choice = st.selectbox("Lokasi", ["Semua lokasi"] + [l["name"] for l in data.load_locations()])
-    days = st.selectbox("Rentang tren", [7, 14, 30], index=1, format_func=lambda d: f"{d} hari terakhir")
-    every = st.selectbox("Auto-refresh", [30, 60, 300], index=1, format_func=lambda s: f"{s} detik")
-    st.button("🔄 Refresh manual")
-    st.caption("Micro-batch setiap 1 jam")
-st.fragment(run_every=every)(content)(page, choice, days)
+    st.markdown("### 🌊 FloodSense")
+    every = st.selectbox("Auto-refresh", [30, 60, 300, None], index=1, key="refresh",
+                         format_func=lambda s: "Mati" if s is None else f"{s} detik")
+    st.button("Muat ulang data", icon=":material/refresh:", width="stretch")
+st.navigation([st.Page(lambda t=title, f=body: render(t, f, every), title=name, url_path=url, icon=icon, default=i == 0)
+               for i, (name, title, url, icon, body) in enumerate(PAGES)]).run()

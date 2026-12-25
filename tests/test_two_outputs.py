@@ -117,4 +117,4 @@ def test_pipeline_end_to_end_and_dashboard(monkeypatch, spark):
     app = run_dashboard()
     if app is not None:
         assert not app.error
-        assert any("Total record: 8.511" in m.value for m in app.markdown)
+        assert any(m.label == "Data Terakhir Diperbarui" for m in app.metric)
