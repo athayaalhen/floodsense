@@ -1,59 +1,137 @@
-# FloodSense v2 - sampai Airflow
+# FloodSense
 
-Paket ini memakai hasil ekspor Colab asli (12 lokasi termasuk Bangil). Kraksaan tidak terdapat dalam ekspor final; untuk menggantinya perlu ekspor ulang dari runtime Colab dengan data cuaca dan debit Kraksaan, lalu ulangi semua tahap. Tidak ada data sintetis yang ditambahkan. Metadata screening tetap provisional: segmen sungai belum diverifikasi.
+Sistem pemantauan debit sungai dan peringatan kenaikan risiko untuk 12 lokasi di Jawa Timur.
+Final Project Analisis Big Data, Kelompok 9.
+| Athaya Salsabila Alhen | 5052241004 |
+| Amelia Widiastuti | 5052241007 |
+| Agata Corinna Aulia W. | 5052241036 |
 
-## 0. Persiapan
-Docker Desktop aktif, terminal di folder floodsense. Disarankan RAM Docker 6-8 GB, ruang disk 15 GB. Gunakan proyek Compose baru `floodsense_v2` dan database `floodsense_v2`. Jika port 27017/8080 dipakai proyek lama, hentikan layanan lama tanpa menghapus volume. Salin `.env.example` menjadi `.env` (`cp .env.example .env` di Bash, `Copy-Item .env.example .env` di PowerShell). Ganti password pada kedua variabel yang relevan; gunakan karakter URL-safe. Jangan commit `.env`.
+## Kasus dan rancangan metode
 
-## 1. Build dan MongoDB
+**Kasus yang diangkat:** pemantauan tingkat risiko debit sungai pada 12 lokasi di Jawa Timur. Perubahan curah hujan dan debit perlu dipantau, tetapi nilai debit yang tergolong tinggi berbeda pada setiap sungai. Data cuaca dan debit juga berasal dari sumber serta interval waktu yang berbeda, sehingga perlu diintegrasikan dan diolah sebelum dapat digunakan untuk pemantauan.
+
+**Tujuan analisis:** mengubah data cuaca dan estimasi debit menjadi informasi tingkat risiko per lokasi, serta mendeteksi potensi kenaikan tingkat risiko untuk membantu menentukan lokasi yang perlu dipantau lebih dahulu. Sistem tidak memprediksi genangan atau memastikan kejadian banjir.
+
+**Rancangan metode:**
+1. Mengumpulkan data cuaca dan estimasi debit dari Open-Meteo Weather API dan Flood API (GloFAS).
+2. Melakukan validasi, pembersihan, penggabungan berdasarkan lokasi dan tanggal, serta agregasi data cuaca per jam menjadi fitur harian menggunakan Spark.
+3. Membentuk fitur historis dan menetapkan label AMAN, WASPADA, dan SIAGA berdasarkan persentil debit per lokasi (P75 dan P90).
+4. Membandingkan model klasifikasi (Logistic Regression, Decision Tree, Random Forest, XGBoost, dan LightGBM) dengan baseline menggunakan pemisahan data berdasarkan waktu.
+5. Mengevaluasi model menggunakan F1-macro, precision, recall, confusion matrix, serta metrik khusus deteksi kenaikan risiko.
+6. Menyimpan data dan hasil analisis di MongoDB, mengotomatisasi proses berkala dengan Airflow, lalu menyajikannya melalui dashboard Streamlit.
+
+**Luaran proyek:** PPT presentasi dan aplikasi FloodSense sebagai output karya.
+
+## Dua keluaran
+
+- **Kondisi saat ini:** AMAN, WASPADA (mulai P75), atau SIAGA (mulai P90) dari debit kemarin (UTC). Ambang dihitung per lokasi dari data sampai 2022. Ini bukan prediksi.
+- **Peringatan kenaikan:** muncul bila kelas perkiraan LightGBM untuk hari ini (UTC) lebih tinggi daripada kelas kemarin.
+
+## Alur dan teknologi
+
+Open-Meteo (cuaca, Flood API/GloFAS) → Python ingestion → Spark ETL → MongoDB → LightGBM → dashboard Streamlit. Airflow menjadwalkan `ingest_api` → `incremental_etl` → `predict_risk` tiap jam.
+
+Lokasi: Bangil, Blitar, Bojonegoro, Driyorejo, Genteng, Jember, Kediri, Laren, Madiun, Malang, Mojokerto, Tulungagung.
+Data historis 2015–2025: 1.157.184 baris cuaca per jam dan 48.216 baris debit harian.
+
+## Hasil model (uji 2023–2025)
+
+| Model | F1-macro | F1 kenaikan |
+|---|---|---|
+| Persistence (baseline) | 0,820 | 0,000 |
+| Random Forest | 0,740 | 0,290 |
+| XGBoost | 0,759 | 0,311 |
+| LightGBM (dipakai untuk peringatan) | 0,764 | 0,332 |
+
+Peringatan LightGBM: precision 0,237 (268 dari 1.133 alarm benar) dan recall 0,557. Persistence tidak pernah mendeteksi kenaikan, sehingga tidak dipakai sebagai peringatan.
+
+## Persiapan
+
+Butuh Docker Desktop (disarankan RAM 6–8 GB). Salin `.env.example` menjadi `.env`, lalu ganti password di kedua variabel. Jangan commit `.env`.
+Untuk MongoDB Atlas, isi `MONGO_URI` dengan connection string Atlas (nama database diatur di `config/settings.yaml`).
+
+**Setelah clone dari GitHub:** `data/backup/`, `data/processed/`, dan isi `models/` tidak ikut repositori. Salin dataset parquet ke `data/backup/`, lalu jalankan langkah 1 dan 2 berurutan.
+
+## 1. Impor data dan ETL historis
+
 ```sh
 docker compose build pipeline
 docker compose up -d mongodb
-docker compose ps
-```
-## 2. Validasi dan impor dataset
-```sh
 docker compose run --rm pipeline python -m scripts.validate_dataset
-docker compose run --rm pipeline python scripts/verify_counts.py --source parquet
 docker compose run --rm pipeline python scripts/import_to_mongo.py --mode upsert
 docker compose run --rm pipeline python scripts/verify_counts.py
-```
-Target 1.157.184 record cuaca dan 48.216 debit. Jika validasi gagal, berhenti; jangan memaksa training. Import idempoten. ETL historis membaca Parquet yang sama dengan yang diimpor ke MongoDB, bukan membaca raw MongoDB.
-
-## 3. ETL historis
-```sh
 docker compose run --rm pipeline python -m src.processing.etl_historical --to-mongo
 ```
-Periksa `data/reports/etl_report.json`, `location_eligibility.csv`, dan `data/processed/features`. Eligibility dihitung sampai 2022. Harapkan 12 lokasi; jika berbeda, periksa laporan.
 
-## 4. Eksperimen dan deployment model
+## 2. Model
+
+Lewati bila `models/alert.joblib` sudah ada.
+
 ```sh
 docker compose run --rm pipeline python -m src.modeling.compare
-docker compose run --rm pipeline python -m src.modeling.evaluate
 ```
-Spark untuk ETL; classifier lokal scikit-learn/XGBoost/LightGBM pada tabel fitur harian. Lima classifier dan majority/persistence memakai split target_date yang sama: core sebelum 2022, validasi 2022, test 2023-2025. Tuning dan pemilihan deployment berdasarkan F1-macro validasi termasuk baseline; test hanya untuk laporan. Model akhir dilatih ulang sampai 2022. Jika baseline menang, deployment menggunakan baseline, tanpa probabilitas palsu. Ambang P75/P90 dari periode latih per lokasi; bukan kejadian banjir aktual. Output `models/deployment.joblib`, `metrics_latest.json`, `thresholds_calibrated.json`, `data/reports/model_comparison.json`, dan MongoDB `model_metrics`. Jangan jalankan trainer RF lama untuk deployment. Hanya muat joblib hasil training sendiri.
 
-## 5. Pengujian dan inference manual
+Perintah ini membandingkan model dan membuat `alert.joblib` serta `metrics_latest.json`.
+
+## 3. Data terbaru dan penilaian
+
 ```sh
-docker compose run --rm pipeline python -m pytest -q
 docker compose run --rm pipeline python -m scripts.ingest_forecast
-docker compose run --rm pipeline python -m src.processing.etl_recent
+docker compose run --rm pipeline python -m src.processing.etl_recent --output-days 14 --context-days 7
 docker compose run --rm pipeline python -m src.modeling.predict
 ```
-Ingestion meminta 21 hari lampau dan 7 hari forecast agar konteks rolling tersedia sejak run pertama. API cuaca operasional berbeda dari ERA5 historis (potensi distribution shift). Prediksi menggunakan hari UTC sebelumnya untuk target hari UTC sekarang, bukan selalu besok menurut jam WIB. Periksa output missing_locations; tidak ada prediksi lama yang otomatis dipakai. Jika API gagal, periksa log dan ulangi setelah tersedia. Koleksi api_weather/api_discharge terpisah dari arsip.
 
-## 6. Airflow
+`predict` keluar dengan kode 1 bila ada lokasi yang datanya belum lengkap.
+
+## 4. Dashboard
+
+```sh
+docker compose --profile dashboard up -d --build dashboard
+```
+
+Buka http://localhost:8501. Tanpa Docker:
+
+```sh
+pip install -r src/dashboard/requirements.txt streamlit==1.69.0
+streamlit run src/dashboard/app.py
+```
+
+Cara tanpa Docker membutuhkan `MONGO_URI` di environment (file `.env` tidak dibaca otomatis).
+
+Halaman: Ringkasan, Monitoring Lokasi, Evaluasi Model, Pipeline Data, serta Tentang Data dan Batasan. Dashboard hanya membaca MongoDB. Tersedia auto-refresh 30/60/300 detik atau mati. Tema diatur di `.streamlit/config.toml` dan `src/dashboard/theme.py`; gambar latar di `src/dashboard/assets/background.jpg`.
+
+## 5. Airflow
+
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.airflow.yml --profile airflow up -d --build airflow
-docker compose -f docker-compose.yml -f docker-compose.airflow.yml --profile airflow logs -f airflow
+docker exec floodsense_v2_airflow cat /opt/airflow/standalone_admin_password.txt
 ```
-Buka http://localhost:8080. User admin; password standalone muncul di log atau file `/opt/airflow/standalone_admin_password.txt` (baca dengan `docker exec floodsense_v2_airflow cat /opt/airflow/standalone_admin_password.txt`). Aktifkan DAG `floodsense_hourly_pipeline`, klik Trigger DAG. Urutan ingest_api -> incremental_etl -> predict_next_day. Periksa ketiga task, log dan koleksi predictions/pipeline_runs. Jadwal per jam, max_active_runs=1, catchup=False. Training tidak otomatis. Jangan menjalankan inference manual bersamaan dengan DAG. Standalone/SQLite untuk demo lokal, bukan produksi.
 
-## 7. Stop
+Buka http://localhost:8080 (user `admin`), aktifkan `floodsense_hourly_pipeline`, lalu Trigger. Training tidak berjalan otomatis. Mode standalone ini untuk demo lokal.
+
+## Tes
+
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.airflow.yml --profile airflow down
+docker compose run --rm pipeline python -m pytest -q
 ```
-Jangan tambah `-v` kecuali ingin menghapus data. Jika ingin melanjutkan, jalankan up lagi; tidak perlu import ulang.
 
-## Status validasi
-Kode dikompilasi secara statis; Docker, Spark, PyArrow dan API belum dapat dijalankan di lingkungan pembuat paket. Hasil training dan DAG belum diklaim berhasil. Panduan lama di docs/legacy hanya arsip, jangan gunakan perintahnya. Streamlit belum dibuat.
+## Menghentikan
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.airflow.yml --profile airflow --profile dashboard down
+```
+
+Jangan tambah `-v` kecuali ingin menghapus data.
+
+## Keterbatasan
+
+- Debit adalah estimasi model GloFAS, bukan pengukuran sensor.
+- Label berasal dari persentil debit, bukan catatan kejadian banjir.
+- Precision peringatan rendah, dan skor model bukan peluang.
+- Driyorejo dan Mojokerto memiliki deret hujan yang identik.
+- Cuaca historis (ERA5) berbeda dari model cuaca operasional; pengaruhnya belum diuji.
+- Sistem tidak menggantikan peringatan resmi BMKG atau BPBD.
+
+## Status
+
+28 tes otomatis lulus pada MongoDB tiruan sebelum redesign dashboard. Sesudah redesign, tes belum dijalankan ulang dan tampilan terbaru belum diperiksa oleh pembuat kode. Docker dan Airflow versi ini belum diverifikasi. Folder `docs/legacy` hanya arsip.
