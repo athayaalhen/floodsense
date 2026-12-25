@@ -9,6 +9,8 @@ Final Project Analisis Big Data, Kelompok 9.
 | Amelia Widiastuti | 5052241007 |
 | Agata Corinna Aulia W. | 5052241036 |
 
+Link Aplikasi: https://floodsense-app.streamlit.app/
+
 ## Kasus dan rancangan metode
 
 **Kasus yang diangkat:** pemantauan tingkat risiko debit sungai pada 12 lokasi di Jawa Timur. Perubahan curah hujan dan debit perlu dipantau, tetapi nilai debit yang tergolong tinggi berbeda pada setiap sungai. Data cuaca dan debit juga berasal dari sumber serta interval waktu yang berbeda, sehingga perlu diintegrasikan dan diolah sebelum dapat digunakan untuk pemantauan.
