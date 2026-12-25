@@ -10,13 +10,14 @@ import streamlit as st
 
 from src.common.config import load_locations, load_settings
 from src.dashboard import components as ui
-from src.dashboard import data
+from src.dashboard import data, theme
 from src.db.mongo import get_db, utcnow
 
 STAGES = [("Ambil Data", "ingest_forecast", ("weather_rows", "discharge_rows")),
           ("Olah Data", "etl_recent", ("feature_rows_upserted",)),
           ("Prediksi Risiko", "predict", ("rows_output",))]
-STATUS = {"success": ("Berhasil", "green"), "partial": ("Sebagian", "orange"), "failed": ("Gagal", "red")}
+# status proses memakai biru/abu: hijau, kuning, merah khusus tingkat risiko
+STATUS = {"success": ("Berhasil", "blue"), "partial": ("Sebagian", "gray"), "failed": ("Gagal", "gray")}
 
 
 @st.cache_resource
@@ -48,7 +49,7 @@ def predictions(db):
         return None
     st.caption(f"Data debit {as_of:%d-%m-%Y} (UTC). Prediksi untuk {as_of + timedelta(days=1):%d-%m-%Y}.")
     if stale:
-        st.warning(f"Data sudah lama: pembaruan terakhir memakai debit {as_of:%d-%m-%Y}. Jangan dianggap kondisi saat ini.")
+        st.info(f"⏳ Data sudah lama: pembaruan terakhir memakai debit {as_of:%d-%m-%Y}. Jangan dianggap kondisi saat ini.")
     return frame, as_of
 
 
@@ -64,19 +65,22 @@ def page_summary(db):
     text += f" **{alerts} lokasi** berpotensi naik." if alerts else " Tidak ada peringatan kenaikan."
     if missing:
         text += f" {missing} lokasi belum memiliki data."
-    (st.error if siaga else st.warning if waspada or alerts or missing else st.success)(text)
+    with st.container(border=True, key="glass_summary"):
+        st.markdown(f"{'🔴' if siaga else '🟡' if waspada else '⚪' if missing else '🟢'} {text}")
 
     run = data.last_run(db)
     updated = data.wib(run["finished_at"]) if run else "-"
     cards = [("Lokasi SIAGA", siaga, "red", "Perlu perhatian", "Tidak ada"),
-             ("Lokasi WASPADA", waspada, "orange", "Pantau", "Tidak ada"),
-             ("Peringatan Peningkatan Risiko", alerts, "violet", "Berpotensi naik", "Tidak ada")]
+             ("Lokasi WASPADA", waspada, "yellow", "Pantau", "Tidak ada"),
+             ("Peringatan Peningkatan Risiko", alerts, "blue", "Berpotensi naik", "Tidak ada")]
     columns = st.columns([1, 1, 1.2, 1.3])
-    for column, (label, value, colour, active, idle) in zip(columns, cards):
-        with column.container(border=True, height="stretch"):
+    for i, (column, (label, value, colour, active, idle)) in enumerate(zip(columns, cards)):
+        with column.container(border=True, height="stretch", key=f"glass_card_{i}"):
+            theme.dot(colour if value else "gray")
             st.metric(label, value)
             st.badge(active if value else idle, color=colour if value else "gray")
-    with columns[3].container(border=True, height="stretch"):
+    with columns[3].container(border=True, height="stretch", key="glass_card_time"):
+        theme.dot("blue" if run else "gray")
         st.metric("Data Terakhir Diperbarui", updated[:5] + updated[10:16] if run else "-")
         st.caption(updated)
 
@@ -90,7 +94,7 @@ def page_summary(db):
                           placeholder="Pilih lokasi", key="summary_location")
     if chosen:
         row = frame[frame["location_id"] == chosen].iloc[0]
-        with st.container(border=True):
+        with st.container(border=True, key="glass_detail"):
             st.markdown(f"**{row['name']}**")
             a, b, c = st.columns(3)
             a.metric("Kondisi Sekarang", ui.level_text(row.get("current_level")))
@@ -118,7 +122,7 @@ def page_monitoring(db):
         valid = hist.dropna(subset=["rain_1d"]) if "rain_1d" in hist else hist.iloc[0:0]
         if len(valid):
             rain, rain_date = valid.iloc[-1]["rain_1d"], valid.iloc[-1]["date"]
-    with st.container(border=True):
+    with st.container(border=True, key="glass_monitor"):
         a, b, c, d = st.columns(4)
         a.metric("Kondisi Sekarang", ui.level_text(row.get("current_level")))
         b.metric("Prediksi Besok", ui.level_text(row.get("alert_level")))
@@ -130,7 +134,7 @@ def page_monitoring(db):
         if rain_date is not None:
             st.caption(f"Curah hujan tanggal {rain_date:%d-%m-%Y}.")
         if row.get("alert") == True:
-            st.warning("Peringatan: risiko di lokasi ini berpotensi meningkat.")
+            st.info("⚠️ Peringatan: risiko di lokasi ini berpotensi meningkat.")
 
     if len(hist) < 2 or not {"q", "rain_1d"} <= set(hist.columns):
         st.info("Data historis belum mencukupi untuk menampilkan grafik.")
@@ -154,7 +158,7 @@ def page_evaluation(db):
     st.markdown("**Model peringatan kenaikan: LightGBM**")
     st.caption(f"Sumber: {source}. Data latih sampai {split.get('train_end', '-')}, diuji pada periode sesudahnya "
                f"({metrics.get('test_rows', '-')} baris).")
-    with st.container(border=True):
+    with st.container(border=True, key="glass_scores"):
         a, b, c = st.columns(3)
         a.metric("Precision (Macro)", number(model.get("precision_macro"), "{:.3f}"))
         b.metric("Recall (Macro)", number(model.get("recall_macro"), "{:.3f}"))
@@ -165,7 +169,7 @@ def page_evaluation(db):
     esc = model.get("escalation") or {}
     siaga = (model.get("per_class") or {}).get("SIAGA") or {}
     st.subheader("Kemampuan mendeteksi kenaikan risiko")
-    with st.container(border=True):
+    with st.container(border=True, key="glass_escalation"):
         a, b, c, d = st.columns(4)
         a.metric("Precision Kenaikan", number(esc.get("precision"), "{:.1%}"))
         b.metric("Recall Kenaikan", number(esc.get("recall"), "{:.1%}"))
@@ -209,7 +213,8 @@ def page_pipeline(db):
     for column, (title, task, fields) in zip(st.columns(3), STAGES):
         run = history[task][0] if history[task] else {}
         label, colour = STATUS.get(run.get("status"), ("Belum ada", "gray"))
-        with column.container(border=True, height="stretch"):
+        with column.container(border=True, height="stretch", key=f"glass_card_{task}"):
+            theme.dot("blue" if run.get("status") == "success" else "gray")
             st.markdown(f"**{title}**")
             st.badge(label, color=colour)
             count = records(run, fields)
@@ -267,12 +272,12 @@ def page_about(db):
 def render(title, body, every):
     @st.fragment(run_every=every)
     def content():
-        st.title(title)
+        st.subheader(title)
         st.caption(f"Data dimuat: {data.wib(utcnow())}")
         try:
             body(database())
         except Exception as exc:
-            st.error("Data belum dapat ditampilkan. Periksa koneksi database, lalu muat ulang.")
+            st.info("Data belum dapat ditampilkan. Periksa koneksi database, lalu muat ulang.")
             print(f"dashboard error: {exc!r}", file=sys.stderr)
     content()
 
@@ -284,10 +289,18 @@ PAGES = [("Ringkasan", "Ringkasan Risiko Banjir Jawa Timur", "ringkasan", ":mate
          ("Tentang Data dan Batasan", "Tentang Data dan Batasan", "tentang", ":material/info:", page_about)]
 
 st.set_page_config(page_title="FloodSense", page_icon="🌊", layout="wide")
+theme.apply_style()
 with st.sidebar:
     st.markdown("### 🌊 FloodSense")
+    nav = st.container(key="nav")
+    st.divider()
     every = st.selectbox("Auto-refresh", [30, 60, 300, None], index=1, key="refresh",
                          format_func=lambda s: "Mati" if s is None else f"{s} detik")
     st.button("Muat ulang data", icon=":material/refresh:", width="stretch")
-st.navigation([st.Page(lambda t=title, f=body: render(t, f, every), title=name, url_path=url, icon=icon, default=i == 0)
-               for i, (name, title, url, icon, body) in enumerate(PAGES)]).run()
+pages = [st.Page(lambda t=title, f=body: render(t, f, every), title=name, url_path=url, icon=icon, default=i == 0)
+         for i, (name, title, url, icon, body) in enumerate(PAGES)]
+current = st.navigation(pages, position="hidden")
+for page in pages:
+    nav.page_link(page)
+theme.header()   # di luar fragment: animasi tidak diulang saat auto-refresh
+current.run()
