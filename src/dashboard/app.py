@@ -139,9 +139,10 @@ def page_monitoring(db):
     if len(hist) < 2 or not {"q", "rain_1d"} <= set(hist.columns):
         st.info("Data historis belum mencukupi untuk menampilkan grafik.")
     else:
-        ui.trend_charts(hist, row.get("threshold_waspada"), row.get("threshold_siaga"))
-        if len(hist) < days:
-            st.caption(f"Baru tersedia {len(hist)} dari {days} hari.")
+        with st.container(key="glass_chart"):
+            ui.trend_charts(hist, row.get("threshold_waspada"), row.get("threshold_siaga"))
+            if len(hist) < days:
+                st.caption(f"Baru tersedia {len(hist)} dari {days} hari.")
     if result:
         st.subheader("Semua lokasi")
         ui.show_table(ui.risk_table(frame, data.discharge_changes(db, as_of)))
