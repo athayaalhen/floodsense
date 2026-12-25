@@ -1,20 +1,22 @@
 # Tema "Ocean Intelligence"
 [theme]
 base = "dark"
-primaryColor = "#1264A3"
+primaryColor = "#22C3DD"
 linkColor = "#22C3DD"
-backgroundColor = "#071B33"
-secondaryBackgroundColor = "#0B3154"
-textColor = "#EAF4FA"
-borderColor = "#22C3DD40"
-dataframeHeaderBackgroundColor = "#0B3154"
+backgroundColor = "#123F6B"
+secondaryBackgroundColor = "#1B5585"
+textColor = "#F2F9FF"
+borderColor = "#5FD6EA66"
+dataframeBorderColor = "#7FA9CC"
+dataframeHeaderBackgroundColor = "#2670A6"
+dataframeHeaderTextColor = "#FFFFFF"
 baseRadius = "large"
 showWidgetBorder = true
 chartCategoricalColors = ["#22C3DD", "#1264A3", "#A5E8F2"]
 
 [theme.sidebar]
-backgroundColor = "#0B3154"
-secondaryBackgroundColor = "#071B33"
+backgroundColor = "#0F365E"
+secondaryBackgroundColor = "#1B5585"
 
 [client]
 showErrorDetails = "none"

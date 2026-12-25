@@ -4,6 +4,8 @@ import pandas as pd
 import pydeck as pdk
 import streamlit as st
 
+from src.common.constants import level_of
+
 LEVELS = {0: ("AMAN", "🟢", "green", [46, 125, 50]), 1: ("WASPADA", "🟡", "yellow", [240, 180, 0]),
           2: ("SIAGA", "🔴", "red", [198, 40, 40])}
 MISSING = ("Tidak tersedia", "⚪", "gray", [150, 156, 166])
@@ -50,7 +52,8 @@ def show_table(table):
 
 
 def risk_map(frame):
-    st.markdown("🟢 AMAN　🟡 WASPADA　🔴 SIAGA　⚪ Data tidak tersedia　⭕ Cincin cyan: peringatan kenaikan")
+    st.html('<div class="fs-legend"><span>🟢 AMAN</span><span>🟡 WASPADA</span><span>🔴 SIAGA</span>'
+            '<span>⚪ Data tidak tersedia</span><span><span class="fs-ring"></span> Cincin cyan: peringatan kenaikan</span></div>')
     points = []
     for r in frame.to_dict("records"):
         name, _, _, colour = level(r.get("current_level"))
@@ -80,15 +83,50 @@ def gradient(bottom, top):
     return alt.Gradient(gradient="linear", stops=stops, x1=1, x2=1, y1=1, y2=0)
 
 
+def discharge_position(q, waspada, siaga) -> str:
+    """Kalimat posisi debit terhadap ambang, dihitung dari data aktual."""
+    name = LEVELS[level_of(q, {"waspada": waspada, "siaga": siaga})][0]
+    parts = [f"{abs(q - limit):.2f} m³/s {'di bawah' if q < limit else 'di atas' if q > limit else 'tepat pada'} ambang {label}"
+             for label, limit in (("WASPADA", waspada), ("SIAGA", siaga))]
+    return f"Posisi {LEVELS[level_of(q, {'waspada': waspada, 'siaga': siaga})][1]} **{name}**: {parts[0]}, dan {parts[1]}."
+
+
+def latest_marker(base, latest, field, fmt, text_format):
+    """Titik dan label nilai terbaru."""
+    mark = alt.Chart(latest).encode(x="date:T", y=f"{field}:Q")
+    point = mark.mark_point(size=190, filled=True, color="#FFFFFF", stroke="#22C3DD", strokeWidth=3, opacity=1)
+    label = mark.mark_text(dy=-15, align="right", fontWeight="bold", color="#FFFFFF").encode(
+        text=alt.Text(f"{field}:Q", format=fmt))
+    return [point, label] if text_format else [label]
+
+
 def trend_charts(history, waspada, siaga):
-    """Dua grafik bertumpuk dengan sumbu waktu yang sama."""
-    x = alt.X("date:T", title=None, axis=alt.Axis(format="%d %b"))
+    """Dua grafik bertumpuk dengan rentang waktu yang sama, masing-masing dengan penjelasan."""
+    dates = [history["date"].min().isoformat(), history["date"].max().isoformat()]
+    x = alt.X("date:T", title=None, axis=alt.Axis(format="%d %b"),
+              scale=alt.Scale(domain=dates, padding=14))
     base = alt.Chart(history).encode(x=x)
-    rain = base.mark_bar(color=gradient("#1264A3", "#A5E8F2")).encode(
+
+    st.markdown("#### Curah hujan harian")
+    st.caption("Jumlah air hujan dalam satu hari (mm). Batang makin tinggi berarti hujan hari itu makin banyak; "
+               "bandingkan batang berurutan untuk melihat hujan bertambah atau berkurang.")
+    rain_layers = [base.mark_bar(size=14, color=gradient("#22C3DD", "#A5E8F2")).encode(
         y=alt.Y("rain_1d:Q", title="Curah hujan (mm)"),
-        tooltip=[alt.Tooltip("date:T", title="Tanggal"), alt.Tooltip("rain_1d:Q", title="Hujan (mm)", format=".1f")],
-    ).properties(height=170, title="Curah hujan harian")
-    layers = [base.mark_area(color=gradient("#1264A300", "#22C3DD80"), line={"color": "#22C3DD"}, point={"color": "#A5E8F2"}).encode(
+        tooltip=[alt.Tooltip("date:T", title="Tanggal"), alt.Tooltip("rain_1d:Q", title="Hujan (mm)", format=".1f")])]
+    rain_valid = history.dropna(subset=["rain_1d"])
+    if len(rain_valid):
+        last = rain_valid.tail(1)
+        rain_layers.append(alt.Chart(last).mark_bar(size=14, color="#FFFFFF").encode(x="date:T", y="rain_1d:Q"))
+        rain_layers += latest_marker(base, last, "rain_1d", ".1f", False)
+    st.altair_chart(alt.layer(*rain_layers).properties(height=180), width="stretch")
+    if len(rain_valid):
+        st.caption(f"Batang putih: data terbaru, {last['date'].iloc[0]:%d-%m-%Y}, {last['rain_1d'].iloc[0]:.1f} mm.")
+
+    st.markdown("#### Debit sungai")
+    st.caption("Debit adalah volume air sungai yang mengalir setiap detik (m³/s). Jika garis debit mencapai garis "
+               "kuning, kondisinya WASPADA; jika mencapai garis merah, SIAGA.")
+    layers = [base.mark_area(color=gradient("#22C3DD10", "#22C3DD80"), line={"color": "#22C3DD"},
+                             point={"color": "#A5E8F2"}).encode(
         y=alt.Y("q:Q", title="Debit (m³/s)"),
         tooltip=[alt.Tooltip("date:T", title="Tanggal"), alt.Tooltip("q:Q", title="Debit (m³/s)", format=".2f")])]
     lines = [{"Ambang": n, "nilai": v} for n, v in (("WASPADA", waspada), ("SIAGA", siaga)) if pd.notna(v)]
@@ -96,5 +134,13 @@ def trend_charts(history, waspada, siaga):
         layers.append(alt.Chart(pd.DataFrame(lines)).mark_rule(strokeDash=[6, 4], strokeWidth=2).encode(
             y="nilai:Q", color=alt.Color("Ambang:N", scale=alt.Scale(domain=["WASPADA", "SIAGA"], range=["#ffd23f", "#ff5a5f"]),
                                          legend=alt.Legend(orient="top"))))
-    discharge = alt.layer(*layers).properties(height=250, title="Debit sungai")
-    st.altair_chart(alt.vconcat(rain, discharge).resolve_scale(x="shared"), width="stretch")
+    valid = history.dropna(subset=["q"])
+    if len(valid):
+        last = valid.tail(1)
+        layers += latest_marker(base, last, "q", ".2f", True)
+    st.altair_chart(alt.layer(*layers).properties(height=270), width="stretch")
+    if len(valid):
+        q, date = last["q"].iloc[0], last["date"].iloc[0]
+        st.caption(f"Titik putih: debit terbaru, {date:%d-%m-%Y}, {q:.2f} m³/s.")
+        if pd.notna(waspada) and pd.notna(siaga):
+            st.markdown(discharge_position(q, waspada, siaga))

@@ -16,7 +16,7 @@ def _wave(colour: str, opacity: float, y: int) -> str:
 
 CSS = f"""<style>
 .fs-hero{{position:relative;overflow:hidden;border-radius:22px;border:1px solid #22c3dd40;
-  background:linear-gradient(135deg,#0B3154,#071B33 60%,#0d4a78);padding:24px 28px 76px}}
+  background:linear-gradient(135deg,#15558A,#10406B 60%,#1A6A96);padding:24px 28px 76px}}
 .fs-brand{{position:relative;z-index:2;display:flex;align-items:center;gap:18px}}
 .fs-brand h1{{margin:0;padding:0;font-size:2.1rem;color:#EAF4FA;letter-spacing:.02em}}
 .fs-brand p{{margin:2px 0 0;color:#A5E8F2}}
@@ -33,10 +33,25 @@ CSS = f"""<style>
 .fs-bubble{{position:absolute;bottom:40px;width:6px;height:6px;border-radius:50%;background:#A5E8F2;
   opacity:0;animation:fs-rise 9s ease-in infinite}}
 
-[class*="st-key-glass"]{{background:rgba(11,49,84,.55);border-color:#22c3dd40;
+[class*="st-key-glass"]{{background:rgba(52,128,184,.38);border-color:#7fe3f266;
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}}
 [class*="st-key-glass_card"]{{transition:transform .25s,box-shadow .25s,border-color .25s}}
 [class*="st-key-glass_card"]:hover{{transform:translateY(-3px);border-color:#22C3DD;box-shadow:0 8px 24px #22c3dd2e}}
+/* latar gradasi seluruh halaman; .stApp adalah satu-satunya selector bawaan untuk latar */
+.stApp{{background:linear-gradient(160deg,#10365F 0%,#15558A 55%,#1A6A96 100%) fixed}}
+.stApp header{{background:transparent}}
+[data-testid="stCaptionContainer"]{{color:#D3E6F5}}
+
+.fs-ring{{display:inline-block;width:12px;height:12px;border-radius:50%;border:3px solid #22C3DD;vertical-align:-3px}}
+.fs-legend{{display:flex;flex-wrap:wrap;gap:6px 22px}}
+.fs-grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}}
+.fs-item{{padding:6px 2px;min-width:0}}
+.fs-item small{{display:block;color:#D3E6F5;font-size:.85rem}}
+.fs-item strong{{display:block;font-size:1.4rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}}
+.fs-model{{border-left:6px solid #22C3DD;border-radius:14px;padding:16px 22px;background:rgba(52,128,184,.45);
+  border-top:1px solid #7fe3f266;border-right:1px solid #7fe3f266;border-bottom:1px solid #7fe3f266;
+  font-size:1.6rem;font-weight:700;color:#A5E8F2}}
+
 .st-key-nav a{{border-radius:10px;transition:background-color .25s,transform .25s}}
 .st-key-nav a:hover{{transform:translateX(3px)}}
 

@@ -49,7 +49,7 @@ def predictions(db):
         return None
     st.caption(f"Data debit {as_of:%d-%m-%Y} (UTC). Prediksi untuk {as_of + timedelta(days=1):%d-%m-%Y}.")
     if stale:
-        st.info(f"⏳ Data sudah lama: pembaruan terakhir memakai debit {as_of:%d-%m-%Y}. Jangan dianggap kondisi saat ini.")
+        st.info(f"Pembaruan terakhir memakai debit {as_of:%d-%m-%Y}")
     return frame, as_of
 
 
@@ -123,14 +123,14 @@ def page_monitoring(db):
         if len(valid):
             rain, rain_date = valid.iloc[-1]["rain_1d"], valid.iloc[-1]["date"]
     with st.container(border=True, key="glass_monitor"):
-        a, b, c, d = st.columns(4)
-        a.metric("Kondisi Sekarang", ui.level_text(row.get("current_level")))
-        b.metric("Prediksi Besok", ui.level_text(row.get("alert_level")))
-        c.metric("Debit Terbaru", number(row.get("q"), "{:.2f} m³/s"))
-        d.metric("Curah Hujan Terbaru", number(rain, "{:.1f} mm"))
-        a, b, c, d = st.columns(4)
-        a.metric("Ambang WASPADA", number(row.get("threshold_waspada"), "{:.2f} m³/s"))
-        b.metric("Ambang SIAGA", number(row.get("threshold_siaga"), "{:.2f} m³/s"))
+        items = [("Kondisi Sekarang", ui.level_text(row.get("current_level"))),
+                 ("Prediksi Besok", ui.level_text(row.get("alert_level"))),
+                 ("Debit Terbaru", number(row.get("q"), "{:.2f} m³/s")),
+                 ("Curah Hujan Terbaru", number(rain, "{:.1f} mm")),
+                 ("Ambang WASPADA", number(row.get("threshold_waspada"), "{:.2f} m³/s")),
+                 ("Ambang SIAGA", number(row.get("threshold_siaga"), "{:.2f} m³/s"))]
+        st.html('<div class="fs-grid">' + "".join(
+            f'<div class="fs-item"><small>{label}</small><strong>{value}</strong></div>' for label, value in items) + "</div>")
         if rain_date is not None:
             st.caption(f"Curah hujan tanggal {rain_date:%d-%m-%Y}.")
         if row.get("alert") == True:
@@ -155,7 +155,7 @@ def page_evaluation(db):
         st.info("Hasil evaluasi model belum tersedia.")
         return
     split = metrics.get("split", {})
-    st.markdown("**Model peringatan kenaikan: LightGBM**")
+    st.html('<div class="fs-model">Model peringatan kenaikan: LightGBM</div>')
     st.caption(f"Sumber: {source}. Data latih sampai {split.get('train_end', '-')}, diuji pada periode sesudahnya "
                f"({metrics.get('test_rows', '-')} baris).")
     with st.container(border=True, key="glass_scores"):
